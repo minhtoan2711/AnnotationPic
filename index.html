@@ -78,6 +78,9 @@
       background-color: #1e293b;
     }
   </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-512.png">
 </head>
 <body class="flex flex-col h-[100dvh] w-screen bg-slate-950 text-slate-100 select-none">
 
@@ -1662,5 +1665,10 @@
     renderSwatches();
     updateHistoryButtons();
   </script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
 </body>
 </html>
