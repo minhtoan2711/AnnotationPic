@@ -34,13 +34,18 @@
       font-family: 'Inter', sans-serif;
       overscroll-behavior: none;
     }
-    /* Ngăn cuộn trang khi chạm vẽ trên canvas */
-    #canvas-container, .canvas-container, canvas {
+    /* Ngăn cuộn trang mặc định khi vẽ, việc zoom/pan 2 ngón do JS điều khiển */
+    #canvas-wrapper, .canvas-container, canvas {
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
-    /* Ẩn thanh cuộn nhưng vẫn cuộn ngang mượt */
+    /* Căn giữa khi ảnh nhỏ hơn màn hình và không cắt góc khi phóng to */
+    .canvas-container {
+      margin: auto !important;
+      flex-shrink: 0;
+    }
+    /* Ẩn thanh cuộn nhưng vẫn cuộn mượt */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -60,8 +65,8 @@
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #38bdf8;
       border: 2px solid #f8fafc;
@@ -78,9 +83,8 @@
       background-color: #1e293b;
     }
   </style>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f172a">
-<link rel="apple-touch-icon" href="icon-512.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-512.png">
 </head>
 <body class="flex flex-col h-[100dvh] w-screen bg-slate-950 text-slate-100 select-none">
 
@@ -158,8 +162,8 @@
       </div>
     </div>
 
-    <!-- Container chứa Fabric Canvas -->
-    <div id="canvas-wrapper" class="relative flex items-center justify-center w-full h-full overflow-hidden">
+    <!-- Container chứa Fabric Canvas (cho phép scroll khi zoom lớn hơn màn hình) -->
+    <div id="canvas-wrapper" class="relative flex w-full h-full overflow-auto no-scrollbar p-2">
       <canvas id="c"></canvas>
     </div>
 
@@ -213,12 +217,12 @@
       </label>
     </div>
 
-    <!-- Hàng 3: Độ dày nét / Cỡ chữ & Độ mờ -->
+    <!-- Hàng 3: Độ dày nét / Cỡ chữ & Độ mờ (không thêm nút +/-) -->
     <div class="grid grid-cols-2 gap-3 pt-0.5">
       <div class="flex items-center gap-2">
         <span class="text-[11px] text-slate-400 whitespace-nowrap">Nét/Cỡ:</span>
-        <input id="size-slider" type="range" min="2" max="48" step="1" value="4" class="flex-1 min-w-0" />
-        <span id="size-value" class="text-[11px] font-semibold text-slate-200 w-6 text-right">4</span>
+        <input id="size-slider" type="range" min="1" max="16" step="0.5" value="4" class="flex-1 min-w-0" />
+        <span id="size-value" class="text-[11px] font-semibold text-slate-200 w-7 text-right">4</span>
       </div>
       <div class="flex items-center gap-2">
         <span class="text-[11px] text-slate-400 whitespace-nowrap">Độ mờ:</span>
@@ -231,7 +235,6 @@
   <!-- ==================== BOTTOM TOOLBAR (Cuộn ngang) ==================== -->
   <nav class="shrink-0 bg-slate-900 border-t border-slate-800 px-2 py-2 z-30 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:justify-center">
-      <!-- Các nút công cụ -->
       <button data-tool="select" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-sky-600 text-white transition active:scale-95">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/></svg>
         <span class="text-[10px] font-medium whitespace-nowrap">Chọn</span>
@@ -279,8 +282,8 @@
     </div>
   </nav>
 
-  <!-- ==================== MODAL NHẬP TEXT / KÍCH THƯỚC / GHI CHÚ ==================== -->
-  <div id="text-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- ==================== MODAL NHẬP TEXT / KÍCH THƯỚC / GHI CHÚ (NEO TRÊN ĐỂ KHÔNG BỊ BÀN PHÍM CHE) ==================== -->
+  <div id="text-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center p-4 pt-8 sm:pt-16">
     <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl">
       <h3 id="modal-title" class="text-sm font-semibold text-white mb-2">Nhập nội dung</h3>
       <textarea id="modal-input" rows="2" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none p-3 text-sm text-white placeholder-slate-500" placeholder="Ví dụ: 1200 mm, 2.5 m..."></textarea>
@@ -343,6 +346,13 @@
       isRestoring: false
     };
 
+    // Trạng thái thao tác cảm ứng 2 ngón (Pinch-to-zoom & Pan)
+    let isPinching = false;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+    let pinchStartMid = { x: 0, y: 0 };
+    let pinchStartScroll = { left: 0, top: 0 };
+
     // Cấu hình góc nắm lớn hơn cho màn hình cảm ứng Android
     fabric.Object.prototype.set({
       cornerColor: '#38bdf8',
@@ -364,6 +374,7 @@
 
     // DOM References
     const workspace = document.getElementById('workspace');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
     const emptyState = document.getElementById('empty-state');
     const statusBadge = document.getElementById('status-badge');
     const propsPanel = document.getElementById('properties-panel');
@@ -380,7 +391,7 @@
     const polygonBar = document.getElementById('polygon-bar');
     const polygonCount = document.getElementById('polygon-count');
 
-    // Toast tiện ích (thay cho alert)
+    // Toast tiện ích
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -390,7 +401,7 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    // Modal nhập nội dung (thay cho prompt)
+    // Modal nhập nội dung (luôn neo trên, tránh bàn phím che)
     function openTextModal({ title, placeholder, defaultValue = '', onConfirm }) {
       const modal = document.getElementById('text-modal');
       const input = document.getElementById('modal-input');
@@ -417,8 +428,25 @@
     }
 
     // =========================================================================
-    // KHỞI TẠO BẢNG MÀU NHANH
+    // KHỞI TẠO BẢNG MÀU & THANH TRƯỢT NÉT/CỠ MỊN
     // =========================================================================
+    function formatSizeVal(v) {
+      const num = Number(v);
+      return Number.isInteger(num) ? String(num) : num.toFixed(1);
+    }
+
+    function updateSizeSliderRange(screenScale) {
+      // Thu hẹp biên độ tối đa để kéo trên điện thoại mượt và chuẩn xác hơn
+      const minVal = Math.max(0.5, +(0.8 / screenScale).toFixed(1));
+      const maxVal = Math.max(12, +(state.strokeWidth * 2.8).toFixed(1));
+      const stepVal = state.strokeWidth >= 8 ? 0.5 : 0.25;
+      sizeSlider.min = minVal;
+      sizeSlider.max = maxVal;
+      sizeSlider.step = stepVal;
+      sizeSlider.value = state.strokeWidth;
+      sizeValue.textContent = formatSizeVal(state.strokeWidth);
+    }
+
     function renderSwatches() {
       const strokeWrap = document.getElementById('stroke-swatches');
       const fillWrap = document.getElementById('fill-swatches');
@@ -474,7 +502,7 @@
     };
     sizeSlider.oninput = (e) => {
       state.strokeWidth = Number(e.target.value);
-      sizeValue.textContent = state.strokeWidth;
+      sizeValue.textContent = formatSizeVal(state.strokeWidth);
       applyPropsToSelection();
     };
     opacitySlider.oninput = (e) => {
@@ -491,7 +519,6 @@
     function saveHistory() {
       if (state.isRestoring || !state.hasImage) return;
       const json = JSON.stringify(canvas.toJSON(EXTRA_PROPS));
-      // Cắt bỏ nhánh redo nếu vẽ mới
       if (state.historyIndex < state.history.length - 1) {
         state.history = state.history.slice(0, state.historyIndex + 1);
       }
@@ -536,6 +563,8 @@
       state.baseScale = Math.min(availW / state.origWidth, availH / state.origHeight);
       state.zoomFactor = 1;
       applyZoom();
+      canvasWrapper.scrollLeft = 0;
+      canvasWrapper.scrollTop = 0;
     }
 
     function updateStatusBadge() {
@@ -569,26 +598,21 @@
         emptyState.classList.add('hidden');
         statusBadge.classList.remove('hidden');
 
-        // Hệ số tỉ lệ tạm thời, sẽ tính chính xác theo màn hình hiển thị (baseScale) ngay sau khi Fit
         canvas.setBackgroundImage(img, () => {
           fitCanvasToScreen();
 
-          // Tính kích thước mặc định theo màn hình hiển thị (tương đương ~15px chữ, ~2.5px nét trên điện thoại)
+          // Tính kích thước mặc định theo màn hình hiển thị (~15px chữ, ~2.5px nét)
           const screenScale = Math.max(0.05, state.baseScale);
           state.resScale = 1 / screenScale;
-          state.strokeWidth = Math.max(2, Math.round(2.5 / screenScale));
+          state.strokeWidth = Math.max(2, +(2.5 / screenScale).toFixed(1));
           state.fontSize = Math.max(14, Math.round(15 / screenScale));
 
-          // Mở rộng giới hạn thanh trượt nét/cỡ cho ảnh độ phân giải cao
-          sizeSlider.min = Math.max(2, Math.round(1 / screenScale));
-          sizeSlider.max = Math.max(48, Math.round(state.strokeWidth * 5));
-          sizeSlider.value = state.strokeWidth;
-          sizeValue.textContent = state.strokeWidth;
+          updateSizeSliderRange(screenScale);
 
           state.history = [];
           state.historyIndex = -1;
           saveHistory();
-          showToast(`Ảnh ${img.width}×${img.height}px • Nét ${state.strokeWidth}px • Chữ ${state.fontSize}px`);
+          showToast(`Ảnh ${img.width}×${img.height}px • Nét ${formatSizeVal(state.strokeWidth)}px`);
         }, { originX: 'left', originY: 'top', selectable: false, evented: false });
       }, { crossOrigin: 'anonymous' });
     }
@@ -604,7 +628,6 @@
       };
       reader.onerror = () => showToast('Không thể đọc file ảnh!');
       reader.readAsDataURL(file);
-      // Reset giá trị input để có thể chọn lại cùng 1 ảnh
       e.target.value = '';
     }
 
@@ -615,7 +638,6 @@
       const ctx = off.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, off.width, off.height);
-      // Lưới nhẹ để dễ vẽ kích thước
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
       for (let x = 0; x < off.width; x += 60) {
@@ -637,12 +659,12 @@
 
     document.getElementById('btn-zoom-in').onclick = () => {
       if (!state.hasImage) return;
-      state.zoomFactor = Math.min(4, +(state.zoomFactor + 0.25).toFixed(2));
+      state.zoomFactor = Math.min(6, +(state.zoomFactor + 0.35).toFixed(2));
       applyZoom();
     };
     document.getElementById('btn-zoom-out').onclick = () => {
       if (!state.hasImage) return;
-      state.zoomFactor = Math.max(0.4, +(state.zoomFactor - 0.25).toFixed(2));
+      state.zoomFactor = Math.max(0.4, +(state.zoomFactor - 0.35).toFixed(2));
       applyZoom();
     };
     document.getElementById('btn-zoom-fit').onclick = fitCanvasToScreen;
@@ -657,10 +679,93 @@
     });
 
     // =========================================================================
+    // CẢM ỨNG 2 NGÓN: PINCH-TO-ZOOM & PAN NGAY TRONG CHẾ ĐỘ VẼ
+    // =========================================================================
+    function getTouchDistance(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    function getTouchMidpoint(t1, t2) {
+      return {
+        x: (t1.clientX + t2.clientX) / 2,
+        y: (t1.clientY + t2.clientY) / 2
+      };
+    }
+
+    function cancelActiveDrawing() {
+      if (isDrawing) {
+        isDrawing = false;
+        if (tempShape) {
+          canvas.remove(tempShape);
+          tempShape = null;
+        }
+        startPt = null;
+        canvas.renderAll();
+      }
+    }
+
+    canvasWrapper.addEventListener('touchstart', (e) => {
+      if (!state.hasImage) return;
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        isPinching = true;
+        cancelActiveDrawing();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        pinchStartDist = Math.max(10, getTouchDistance(t1, t2));
+        pinchStartZoom = state.zoomFactor;
+        pinchStartMid = getTouchMidpoint(t1, t2);
+        pinchStartScroll = {
+          left: canvasWrapper.scrollLeft,
+          top: canvasWrapper.scrollTop
+        };
+      }
+    }, { passive: false, capture: true });
+
+    canvasWrapper.addEventListener('touchmove', (e) => {
+      if (!state.hasImage) return;
+      if (isPinching && e.touches.length >= 2) {
+        e.preventDefault();
+        e.stopPropagation();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const newDist = getTouchDistance(t1, t2);
+        const ratio = newDist / pinchStartDist;
+        const newZoom = Math.min(6, Math.max(0.4, +(pinchStartZoom * ratio).toFixed(2)));
+        const mid = getTouchMidpoint(t1, t2);
+
+        if (newZoom !== state.zoomFactor) {
+          const prevZoom = state.zoomFactor;
+          state.zoomFactor = newZoom;
+          applyZoom();
+          const zoomRatio = newZoom / prevZoom;
+          const wrapRect = canvasWrapper.getBoundingClientRect();
+          const focusX = mid.x - wrapRect.left;
+          const focusY = mid.y - wrapRect.top;
+          canvasWrapper.scrollLeft = (canvasWrapper.scrollLeft + focusX) * zoomRatio - focusX;
+          canvasWrapper.scrollTop = (canvasWrapper.scrollTop + focusY) * zoomRatio - focusY;
+        }
+
+        // Kéo trượt mượt bằng 2 ngón
+        const dx = mid.x - pinchStartMid.x;
+        const dy = mid.y - pinchStartMid.y;
+        canvasWrapper.scrollLeft -= dx;
+        canvasWrapper.scrollTop -= dy;
+        pinchStartMid = mid;
+      }
+    }, { passive: false, capture: true });
+
+    canvasWrapper.addEventListener('touchend', (e) => {
+      if (isPinching && e.touches.length < 2) {
+        // Nhả tay khỏi thao tác zoom -> giữ khóa ngắn để tránh chấm nhầm điểm cuối
+        setTimeout(() => { isPinching = false; }, 120);
+      }
+    }, { passive: true, capture: true });
+
+    // =========================================================================
     // CHUYỂN ĐỔI CÔNG CỤ & PROPERTIES PANEL
     // =========================================================================
     function setTool(tool) {
-      // Hủy các điểm đang vẽ dở nếu chuyển sang công cụ khác
       if (state.tool === 'polygon' && tool !== 'polygon') {
         clearPolygonDraft();
       }
@@ -684,7 +789,7 @@
       }
       if (tool === 'polygon') {
         updatePolygonBar();
-        showToast('Chạm từng điểm để vẽ đa giác (≥ 3 đỉnh)');
+        showToast('Chạm từng điểm để vẽ đa giác (≥ 3 đỉnh) • 2 ngón để zoom');
       } else {
         polygonBar.classList.add('hidden');
       }
@@ -747,7 +852,7 @@
         if (m) {
           m.color = state.strokeColor;
           m.strokeWidth = state.strokeWidth;
-          m.fontSize = Math.max(14, Math.round(state.strokeWidth * 6));
+          m.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
           rebuildObjectGroup(obj, buildDimensionGroup(m));
         }
       } else if (obj.customType === 'callout') {
@@ -756,7 +861,7 @@
           m.strokeColor = state.strokeColor;
           m.fillColor = state.fillColor;
           m.strokeWidth = state.strokeWidth;
-          m.fontSize = Math.max(14, Math.round(state.strokeWidth * 6));
+          m.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
           rebuildObjectGroup(obj, buildCalloutGroup(m));
         }
       } else if (obj.customType === 'arrow') {
@@ -769,7 +874,7 @@
       } else if (obj.type === 'i-text') {
         obj.set({
           fill: state.strokeColor,
-          fontSize: Math.max(14, Math.round(state.strokeWidth * 6))
+          fontSize: Math.max(12, Math.round(state.strokeWidth * 6))
         });
       } else if (obj.type === 'line') {
         obj.set({
@@ -789,9 +894,7 @@
     }
 
     function rebuildObjectGroup(oldObj, newObj) {
-      newObj.set({
-        opacity: oldObj.opacity
-      });
+      newObj.set({ opacity: oldObj.opacity });
       const idx = canvas.getObjects().indexOf(oldObj);
       canvas.remove(oldObj);
       canvas.insertAt(newObj, Math.max(0, idx));
@@ -803,7 +906,6 @@
     canvas.on('selection:cleared', updateSelectionUI);
     canvas.on('object:modified', () => saveHistory());
 
-    // Xóa đối tượng đang chọn
     btnDelete.onclick = () => {
       const actives = canvas.getActiveObjects();
       if (!actives.length) return;
@@ -814,7 +916,6 @@
       saveHistory();
     };
 
-    // Chỉnh sửa nội dung Text / Kích thước / Ghi chú
     function editSelectedObjectText() {
       const obj = canvas.getActiveObject();
       if (!obj) return;
@@ -860,18 +961,16 @@
     }
     btnEditText.onclick = editSelectedObjectText;
 
-    // Double-click để sửa nhanh trên máy tính / tablet
     canvas.on('mouse:dblclick', () => {
       if (state.tool === 'select') editSelectedObjectText();
     });
 
     // =========================================================================
-    // HỆ THỐNG GRIP EDITING (CHỈNH SỬA TỪNG ĐỈNH / ĐẦU MÚT GIỐNG AUTOCAD/FOXIT)
+    // HỆ THỐNG GRIP EDITING (CHỈNH SỬA TỪNG ĐỈNH / ĐẦU MÚT)
     // =========================================================================
     let gripHandles = [];
     let gripTarget = null;
 
-    // Ẩn khung bao & 9 chấm mặc định đối với các đối tượng chỉnh bằng Grip
     function applyGripObjectStyle(obj) {
       if (!obj || obj.isGripHandle) return;
       const t = obj.customType || obj.type;
@@ -930,7 +1029,6 @@
       gripTarget = active;
       const type = active.customType || active.type;
 
-      // 1. Đường thẳng (Line)
       if (type === 'line') {
         const pts = active.calcLinePoints();
         const matrix = active.calcTransformMatrix();
@@ -952,9 +1050,7 @@
           syncLine(p1, p2);
         });
         gripHandles.push(h1, h2);
-      }
-      // 2. Mũi tên đơn (Arrow) & Mũi tên kích thước (Dimension)
-      else if ((type === 'arrow' || type === 'dimension') && active.metaData) {
+      } else if ((type === 'arrow' || type === 'dimension') && active.metaData) {
         const m = active.metaData;
         const syncGroup = () => {
           const newObj = type === 'arrow' ? buildArrowGroup(m) : buildDimensionGroup(m);
@@ -978,9 +1074,7 @@
           syncGroup();
         });
         gripHandles.push(h1, h2);
-      }
-      // 3. Ghi chú Callout: Grip xanh lá tại đầu mũi tên chỉ, xanh dương tại hộp chữ
-      else if (type === 'callout' && active.metaData) {
+      } else if (type === 'callout' && active.metaData) {
         const m = active.metaData;
         const syncCallout = () => {
           const newObj = buildCalloutGroup(m);
@@ -1004,9 +1098,7 @@
           syncCallout();
         });
         gripHandles.push(hTip, hBox);
-      }
-      // 4. Đa giác (Polygon): Grip tại từng đỉnh p0, p1, p2,...
-      else if (type === 'polygon' && Array.isArray(active.points)) {
+      } else if (type === 'polygon' && Array.isArray(active.points)) {
         const matrix = active.calcTransformMatrix();
         const pathOffset = active.pathOffset || { x: 0, y: 0 };
 
@@ -1041,7 +1133,6 @@
     });
     canvas.on('object:modified', (e) => {
       if (e.target && !e.target.isGripHandle) {
-        // Cập nhật lại metaData nếu người dùng kéo cả nhóm Arrow/Dimension/Callout
         if (e.target.customType && e.target.metaData) {
           const m = e.target.metaData;
           const prevCenter = e.target._lastCenter || null;
@@ -1059,7 +1150,6 @@
       }
     });
 
-    // Lưu lịch sử sạch (bỏ các grip handle tạm)
     const _origSaveHistory = saveHistory;
     saveHistory = function () {
       if (state.isRestoring || !state.hasImage) return;
@@ -1125,7 +1215,6 @@
       const midX = (x1 + x2) / 2;
       const midY = (y1 + y2) / 2;
 
-      // Đường chính đặt tâm chính xác tại (midX, midY) để không bị lệch hộp chữ
       const mainLine = new fabric.Line([-len / 2, 0, len / 2, 0], {
         left: midX,
         top: midY,
@@ -1137,7 +1226,6 @@
         angle: deg
       });
 
-      // 2 vạch gióng vuông góc ở 2 đầu (căn tâm chuẩn)
       const perpX = -uy * tickLen;
       const perpY = ux * tickLen;
       const tick1 = new fabric.Line([-perpX, -perpY, perpX, perpY], {
@@ -1157,7 +1245,6 @@
         originY: 'center'
       });
 
-      // Lùi 2 đầu mũi tên vào mặt trong vạch gióng để không nhô ra ngoài
       const offset = Math.min(headLen * 0.55, len * 0.25);
       const arrowStart = new fabric.Triangle({
         left: x1 + ux * offset,
@@ -1180,7 +1267,6 @@
         angle: deg + 90
       });
 
-      // Hộp chữ số đo nằm chính giữa đường ghi
       const fontSize = m.fontSize || state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale)));
       const textObj = new fabric.Text(label || '?', {
         fontFamily: 'Inter, sans-serif',
@@ -1224,7 +1310,7 @@
 
     function buildCalloutGroup(m) {
       const { x1, y1, x2, y2, strokeColor, fillColor, strokeWidth, text } = m;
-      const fontSize = m.fontSize || state.fontSize || Math.max(16, Math.round(24 * state.resScale));
+      const fontSize = m.fontSize || state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale)));
       const bgFill = fillColor === 'transparent' ? '#fef08a' : fillColor;
       const txtColor = isLightColor(bgFill) ? '#0f172a' : '#ffffff';
 
@@ -1239,9 +1325,12 @@
 
       const padX = fontSize * 0.7;
       const padY = fontSize * 0.45;
+      const boxW = Math.max(80, textObj.width + padX * 2);
+      const boxH = Math.max(36, textObj.height + padY * 2);
+
       const box = new fabric.Rect({
-        width: Math.max(80, textObj.width + padX * 2),
-        height: Math.max(36, textObj.height + padY * 2),
+        width: boxW,
+        height: boxH,
         fill: bgFill,
         stroke: strokeColor,
         strokeWidth: strokeWidth,
@@ -1258,17 +1347,25 @@
         originY: 'center'
       });
 
-      // Mũi tên chỉ từ hộp ghi chú về điểm (x1, y1)
-      const angle = Math.atan2(y1 - y2, x1 - x2);
+      // Tự động neo đường mũi tên vào giữa cạnh trái hoặc giữa cạnh phải của khung note
+      const anchorX = x1 <= x2 ? (x2 - boxW / 2) : (x2 + boxW / 2);
+      const anchorY = y2;
+
+      const angle = Math.atan2(y1 - anchorY, x1 - anchorX);
       const headLen = Math.max(12, strokeWidth * 3.5);
-      const line = new fabric.Line([x2, y2, x1, y1], {
+      const line = new fabric.Line([anchorX, anchorY, x1, y1], {
         stroke: strokeColor,
         strokeWidth: strokeWidth,
         strokeLineCap: 'round'
       });
       const head = new fabric.Triangle({
-        left: x1, top: y1, width: headLen, height: headLen * 1.1,
-        fill: strokeColor, originX: 'center', originY: 'center',
+        left: x1,
+        top: y1,
+        width: headLen,
+        height: headLen * 1.1,
+        fill: strokeColor,
+        originX: 'center',
+        originY: 'center',
         angle: (angle * 180) / Math.PI + 90
       });
 
@@ -1291,13 +1388,12 @@
     }
 
     // =========================================================================
-    // XỬ LÝ VẼ KÉO THẢ TRÊN CANVAS (CHUỘT & CẢM ỨNG)
+    // XỬ LÝ VẼ KÉO THẢ TRÊN CANVAS (CHUỘT & CẢM ỨNG 1 NGÓN)
     // =========================================================================
     let isDrawing = false;
     let startPt = null;
     let tempShape = null;
 
-    // Trạng thái riêng cho công cụ Đa giác (Polygon)
     let polyPoints = [];
     let polyTempObjects = [];
 
@@ -1327,7 +1423,6 @@
       const zoom = canvas.getZoom() || 1;
       const dotRadius = Math.max(6, 8 / zoom);
 
-      // Vẽ đường nét đứt nối các đỉnh đã chạm
       if (polyPoints.length >= 2) {
         const previewLine = new fabric.Polyline(polyPoints, {
           stroke: state.strokeColor,
@@ -1342,7 +1437,6 @@
         canvas.add(previewLine);
       }
 
-      // Vẽ chấm tròn đánh dấu từng đỉnh (điểm đầu to & nổi bật hơn để dễ chạm khép kín)
       polyPoints.forEach((pt, idx) => {
         const isFirst = idx === 0 && polyPoints.length >= 3;
         const dot = new fabric.Circle({
@@ -1401,16 +1495,16 @@
     };
 
     canvas.on('mouse:down', (opt) => {
-      if (!state.hasImage || state.tool === 'select') return;
+      if (!state.hasImage || state.tool === 'select' || isPinching) return;
+      if (opt.e && opt.e.touches && opt.e.touches.length >= 2) return;
+
       const p = canvas.getPointer(opt.e);
 
-      // Xử lý chạm từng điểm cho công cụ Đa giác
       if (state.tool === 'polygon') {
         if (polyPoints.length >= 3) {
           const first = polyPoints[0];
           const zoom = canvas.getZoom() || 1;
           const distToFirst = Math.hypot(p.x - first.x, p.y - first.y);
-          // Tự động khép kín nếu chạm gần điểm đầu tiên
           if (distToFirst <= 28 / zoom) {
             finishPolygon();
             return;
@@ -1436,7 +1530,7 @@
               left: p.x,
               top: p.y,
               fontFamily: 'Inter, sans-serif',
-              fontSize: state.fontSize || Math.max(18, Math.round(24 * state.resScale)),
+              fontSize: state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale))),
               fontWeight: 'bold',
               fill: state.strokeColor,
               opacity: state.opacity,
@@ -1486,7 +1580,7 @@
     });
 
     canvas.on('mouse:move', (opt) => {
-      if (!isDrawing || !tempShape || !startPt) return;
+      if (isPinching || !isDrawing || !tempShape || !startPt) return;
       const p = canvas.getPointer(opt.e);
 
       if (state.tool === 'line' || state.tool === 'arrow' || state.tool === 'dimension' || state.tool === 'callout') {
@@ -1510,14 +1604,13 @@
     });
 
     canvas.on('mouse:up', (opt) => {
-      if (!isDrawing || !tempShape || !startPt) return;
+      if (isPinching || !isDrawing || !tempShape || !startPt) return;
       isDrawing = false;
       const p = canvas.getPointer(opt.e);
       const dist = Math.hypot(p.x - startPt.x, p.y - startPt.y);
       const drawn = tempShape;
       tempShape = null;
 
-      // Bỏ qua nếu chạm nhẹ không kéo
       if (dist < 10) {
         canvas.remove(drawn);
         return;
@@ -1626,7 +1719,6 @@
       canvas.discardActiveObject();
       canvas.renderAll();
 
-      // Lưu mức zoom hiện tại rồi đưa tạm về đúng kích thước gốc để xuất
       const prevZoom = canvas.getZoom();
       const prevW = canvas.getWidth();
       const prevH = canvas.getHeight();
@@ -1642,13 +1734,11 @@
         multiplier: 1
       });
 
-      // Khôi phục giao diện zoom cũ
       canvas.setZoom(prevZoom);
       canvas.setWidth(prevW);
       canvas.setHeight(prevH);
       canvas.renderAll();
 
-      // Tải xuống
       const ext = state.exportFormat === 'jpeg' ? 'jpg' : 'png';
       const now = new Date();
       const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
@@ -1665,10 +1755,10 @@
     renderSwatches();
     updateHistoryButtons();
   </script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
-</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
 </body>
 </html>
