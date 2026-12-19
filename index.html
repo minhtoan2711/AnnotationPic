@@ -40,8 +40,10 @@
       -webkit-user-select: none;
     }
     .canvas-container {
-      margin: auto !important;
-      flex-shrink: 0;
+      position: absolute !important;
+      top: 0;
+      left: 0;
+      margin: 0 !important;
       transform-origin: 0 0;
       will-change: transform;
     }
@@ -155,7 +157,7 @@
       </div>
     </div>
 
-    <div id="canvas-wrapper" class="relative flex w-full h-full overflow-auto no-scrollbar p-2">
+    <div id="canvas-wrapper" class="relative w-full h-full overflow-hidden">
       <canvas id="c"></canvas>
     </div>
 
@@ -332,6 +334,8 @@
     };
 
     // Trạng thái thao tác cảm ứng 2 ngón (neo đúng điểm dưới ngón tay, không chạy đôi)
+    let panX = 0;
+    let panY = 0;
     let isPinching = false;
     let pinchCooldownUntil = 0;
     let pinchStartDist = 0;
@@ -339,6 +343,13 @@
     let pinchPendingZoom = 1;
     let pinchContentPt = { x: 0, y: 0 };
     let pinchLastFocus = { x: 0, y: 0 };
+
+    function setContainerTransform(tx, ty, scale = 1) {
+      const el = getCanvasContainerEl();
+      if (el) {
+        el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      }
+    }
 
     // Cờ kiểm soát vòng lặp kéo Grip & khóa di chuyển 2 nhịp
     let isDraggingGrip = false;
@@ -627,9 +638,9 @@
       const availH = Math.max(100, rect.height - pad);
       state.baseScale = Math.min(availW / state.origWidth, availH / state.origHeight);
       state.zoomFactor = 1;
+      panX = (rect.width - state.origWidth * state.baseScale) / 2;
+      panY = (rect.height - state.origHeight * state.baseScale) / 2;
       applyZoom();
-      canvasWrapper.scrollLeft = 0;
-      canvasWrapper.scrollTop = 0;
     }
 
     function updateStatusBadge() {
@@ -641,11 +652,10 @@
     function applyZoom() {
       if (!state.hasImage) return;
       const scale = state.baseScale * state.zoomFactor;
-      const el = getCanvasContainerEl();
-      if (el) el.style.transform = '';
       canvas.setWidth(Math.round(state.origWidth * scale));
       canvas.setHeight(Math.round(state.origHeight * scale));
       canvas.setZoom(scale);
+      setContainerTransform(panX, panY, 1);
       updateGripHandles();
       canvas.renderAll();
       updateStatusBadge();
@@ -781,14 +791,16 @@
         const t2 = e.touches[1];
         const mid = getTouchMidpoint(t1, t2);
         const wrapRect = canvasWrapper.getBoundingClientRect();
+        const focusX = mid.x - wrapRect.left;
+        const focusY = mid.y - wrapRect.top;
 
         pinchStartDist = Math.max(10, getTouchDistance(t1, t2));
         pinchStartZoom = state.zoomFactor;
         pinchPendingZoom = state.zoomFactor;
-        pinchLastFocus = { x: mid.x - wrapRect.left, y: mid.y - wrapRect.top };
+        pinchLastFocus = { x: focusX, y: focusY };
         pinchContentPt = {
-          x: canvasWrapper.scrollLeft + pinchLastFocus.x,
-          y: canvasWrapper.scrollTop + pinchLastFocus.y
+          x: focusX - panX,
+          y: focusY - panY
         };
       }
     }, { passive: false, capture: true });
@@ -811,20 +823,15 @@
         const focusY = mid.y - wrapRect.top;
         pinchLastFocus = { x: focusX, y: focusY };
 
-        const tx = (canvasWrapper.scrollLeft + focusX) - pinchContentPt.x * cssScale;
-        const ty = (canvasWrapper.scrollTop + focusY) - pinchContentPt.y * cssScale;
-
-        const el = getCanvasContainerEl();
-        if (el) {
-          el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${cssScale})`;
-        }
+        const tx = focusX - pinchContentPt.x * cssScale;
+        const ty = focusY - pinchContentPt.y * cssScale;
+        setContainerTransform(tx, ty, cssScale);
         statusBadge.textContent = `${Math.round(pinchPendingZoom * 100)}% • ${state.origWidth}×${state.origHeight}px`;
       }
     }, { passive: false, capture: true });
 
     canvasWrapper.addEventListener('touchend', (e) => {
       if (isPinching && e.touches.length < 2) {
-        // Tắt ngay isPinching để ngón tay thứ 2 nhấc lên không chạy lặp
         isPinching = false;
         pinchCooldownUntil = Date.now() + 180;
 
@@ -832,11 +839,10 @@
         const targetZoom = pinchPendingZoom;
         const zoomRatio = prevZoom > 0 ? (targetZoom / prevZoom) : 1;
 
+        panX = pinchLastFocus.x - pinchContentPt.x * zoomRatio;
+        panY = pinchLastFocus.y - pinchContentPt.y * zoomRatio;
         state.zoomFactor = targetZoom;
         applyZoom();
-
-        canvasWrapper.scrollLeft = Math.max(0, pinchContentPt.x * zoomRatio - pinchLastFocus.x);
-        canvasWrapper.scrollTop = Math.max(0, pinchContentPt.y * zoomRatio - pinchLastFocus.y);
       }
     }, { passive: true, capture: true });
 
@@ -1569,7 +1575,16 @@
       updatePolygonBar();
       canvas.renderAll();
     }
-
+    function finalizeDrawnObject(obj) {
+      applyGripObjectStyle(obj);
+      setObjectMovementLocked(obj, true);
+      obj.set({ selectable: false, evented: false });
+      canvas.add(obj);
+      canvas.discardActiveObject();
+      canvas.renderAll();
+      saveHistory();
+    }
+    
     function finishPolygon() {
       if (polyPoints.length < 3) {
         showToast('Cần ít nhất 3 đỉnh để tạo đa giác!');
@@ -1587,12 +1602,7 @@
         hasControls: false,
         hasBorders: false
       });
-      setObjectMovementLocked(polygon, true);
-      canvas.add(polygon);
-      canvas.setActiveObject(polygon);
-      setTool('select');
-      setObjectMovementLocked(polygon, false);
-      saveHistory();
+      finalizeDrawnObject(polygon);
       showToast('Đã tạo đa giác!');
     }
 
@@ -1650,12 +1660,7 @@
               originX: 'center',
               originY: 'center'
             });
-            setObjectMovementLocked(txt, true);
-            canvas.add(txt);
-            canvas.setActiveObject(txt);
-            setTool('select');
-            setObjectMovementLocked(txt, false);
-            saveHistory();
+            finalizeDrawnObject(txt);
           }
         });
         return;
@@ -1756,12 +1761,7 @@
           color: state.strokeColor, strokeWidth: state.strokeWidth
         });
         arrow.set('opacity', state.opacity);
-        setObjectMovementLocked(arrow, true);
-        canvas.add(arrow);
-        canvas.setActiveObject(arrow);
-        setTool('select');
-        setObjectMovementLocked(arrow, false);
-        saveHistory();
+        finalizeDrawnObject(arrow);
       } else if (state.tool === 'dimension') {
         canvas.remove(drawn);
         const coords = { x1: startPt.x, y1: startPt.y, x2: p.x, y2: p.y };
@@ -1778,12 +1778,7 @@
               label: val || '0 mm'
             });
             dim.set('opacity', state.opacity);
-            setObjectMovementLocked(dim, true);
-            canvas.add(dim);
-            canvas.setActiveObject(dim);
-            setTool('select');
-            setObjectMovementLocked(dim, false);
-            saveHistory();
+            finalizeDrawnObject(dim);
           }
         });
       } else if (state.tool === 'callout') {
@@ -1803,22 +1798,11 @@
               text: val || 'Ghi chú'
             });
             callout.set('opacity', state.opacity);
-            setObjectMovementLocked(callout, true);
-            canvas.add(callout);
-            canvas.setActiveObject(callout);
-            setTool('select');
-            setObjectMovementLocked(callout, false);
-            saveHistory();
+            finalizeDrawnObject(callout);
           }
         });
       } else {
-        drawn.set({ selectable: true, evented: true });
-        applyGripObjectStyle(drawn);
-        setObjectMovementLocked(drawn, true);
-        canvas.setActiveObject(drawn);
-        setTool('select');
-        setObjectMovementLocked(drawn, false);
-        saveHistory();
+        finalizeDrawnObject(drawn);
       }
     });
 
