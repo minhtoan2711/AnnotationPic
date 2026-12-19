@@ -42,7 +42,7 @@
     .canvas-container {
       margin: auto !important;
       flex-shrink: 0;
-      transform-origin: center center;
+      transform-origin: 0 0;
       will-change: transform;
     }
     .no-scrollbar::-webkit-scrollbar {
@@ -331,13 +331,14 @@
       isRestoring: false
     };
 
-    // Trạng thái thao tác cảm ứng 2 ngón (Pinch-to-zoom mượt bằng GPU CSS transform)
+    // Trạng thái thao tác cảm ứng 2 ngón (neo đúng điểm dưới ngón tay, không chạy đôi)
     let isPinching = false;
+    let pinchCooldownUntil = 0;
     let pinchStartDist = 0;
     let pinchStartZoom = 1;
     let pinchPendingZoom = 1;
-    let pinchStartMid = { x: 0, y: 0 };
-    let pinchTranslate = { x: 0, y: 0 };
+    let pinchContentPt = { x: 0, y: 0 };
+    let pinchLastFocus = { x: 0, y: 0 };
 
     // Cờ kiểm soát vòng lặp kéo Grip & khóa di chuyển 2 nhịp
     let isDraggingGrip = false;
@@ -525,6 +526,7 @@
     };
     sizeSlider.oninput = (e) => {
       state.strokeWidth = Number(e.target.value);
+      state.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
       sizeValue.textContent = formatSizeVal(state.strokeWidth);
       applyPropsToSelection();
     };
@@ -777,11 +779,17 @@
         cancelActiveDrawing();
         const t1 = e.touches[0];
         const t2 = e.touches[1];
+        const mid = getTouchMidpoint(t1, t2);
+        const wrapRect = canvasWrapper.getBoundingClientRect();
+
         pinchStartDist = Math.max(10, getTouchDistance(t1, t2));
         pinchStartZoom = state.zoomFactor;
         pinchPendingZoom = state.zoomFactor;
-        pinchStartMid = getTouchMidpoint(t1, t2);
-        pinchTranslate = { x: 0, y: 0 };
+        pinchLastFocus = { x: mid.x - wrapRect.left, y: mid.y - wrapRect.top };
+        pinchContentPt = {
+          x: canvasWrapper.scrollLeft + pinchLastFocus.x,
+          y: canvasWrapper.scrollTop + pinchLastFocus.y
+        };
       }
     }, { passive: false, capture: true });
 
@@ -798,14 +806,17 @@
         const cssScale = pinchPendingZoom / state.zoomFactor;
 
         const mid = getTouchMidpoint(t1, t2);
-        pinchTranslate.x += (mid.x - pinchStartMid.x);
-        pinchTranslate.y += (mid.y - pinchStartMid.y);
-        pinchStartMid = mid;
+        const wrapRect = canvasWrapper.getBoundingClientRect();
+        const focusX = mid.x - wrapRect.left;
+        const focusY = mid.y - wrapRect.top;
+        pinchLastFocus = { x: focusX, y: focusY };
 
-        // Chỉ thay đổi transform trên GPU -> không cấp phát lại canvas khi đang vuốt
+        const tx = (canvasWrapper.scrollLeft + focusX) - pinchContentPt.x * cssScale;
+        const ty = (canvasWrapper.scrollTop + focusY) - pinchContentPt.y * cssScale;
+
         const el = getCanvasContainerEl();
         if (el) {
-          el.style.transform = `translate3d(${pinchTranslate.x}px, ${pinchTranslate.y}px, 0) scale(${cssScale})`;
+          el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${cssScale})`;
         }
         statusBadge.textContent = `${Math.round(pinchPendingZoom * 100)}% • ${state.origWidth}×${state.origHeight}px`;
       }
@@ -813,25 +824,19 @@
 
     canvasWrapper.addEventListener('touchend', (e) => {
       if (isPinching && e.touches.length < 2) {
+        // Tắt ngay isPinching để ngón tay thứ 2 nhấc lên không chạy lặp
+        isPinching = false;
+        pinchCooldownUntil = Date.now() + 180;
+
         const prevZoom = state.zoomFactor;
         const targetZoom = pinchPendingZoom;
-        const tx = pinchTranslate.x;
-        const ty = pinchTranslate.y;
-        const wrapRect = canvasWrapper.getBoundingClientRect();
-        const focusX = pinchStartMid.x - wrapRect.left;
-        const focusY = pinchStartMid.y - wrapRect.top;
+        const zoomRatio = prevZoom > 0 ? (targetZoom / prevZoom) : 1;
 
         state.zoomFactor = targetZoom;
         applyZoom();
 
-        if (prevZoom > 0) {
-          const zoomRatio = targetZoom / prevZoom;
-          canvasWrapper.scrollLeft = Math.max(0, (canvasWrapper.scrollLeft + focusX) * zoomRatio - focusX - tx);
-          canvasWrapper.scrollTop = Math.max(0, (canvasWrapper.scrollTop + focusY) * zoomRatio - focusY - ty);
-        }
-
-        pinchTranslate = { x: 0, y: 0 };
-        setTimeout(() => { isPinching = false; }, 120);
+        canvasWrapper.scrollLeft = Math.max(0, pinchContentPt.x * zoomRatio - pinchLastFocus.x);
+        canvasWrapper.scrollTop = Math.max(0, pinchContentPt.y * zoomRatio - pinchLastFocus.y);
       }
     }, { passive: true, capture: true });
 
@@ -902,15 +907,32 @@
         }
         if (obj.customType === 'dimension' && obj.metaData) {
           state.strokeColor = obj.metaData.color || state.strokeColor;
+          if (obj.metaData.strokeWidth) state.strokeWidth = obj.metaData.strokeWidth;
+          if (obj.metaData.fontSize) state.fontSize = obj.metaData.fontSize;
         } else if (obj.customType === 'callout' && obj.metaData) {
           state.strokeColor = obj.metaData.strokeColor || state.strokeColor;
           state.fillColor = obj.metaData.fillColor || state.fillColor;
+          if (obj.metaData.strokeWidth) state.strokeWidth = obj.metaData.strokeWidth;
+          if (obj.metaData.fontSize) state.fontSize = obj.metaData.fontSize;
+        } else if (obj.customType === 'arrow' && obj.metaData) {
+          state.strokeColor = obj.metaData.color || state.strokeColor;
+          if (obj.metaData.strokeWidth) state.strokeWidth = obj.metaData.strokeWidth;
+          state.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
         } else if (obj.type === 'i-text') {
           state.strokeColor = obj.fill || state.strokeColor;
+          if (obj.fontSize) {
+            state.fontSize = obj.fontSize;
+            state.strokeWidth = +(obj.fontSize / 6).toFixed(1);
+          }
         } else if (obj.stroke) {
           state.strokeColor = obj.stroke;
           if (obj.fill) state.fillColor = obj.fill;
+          if (obj.strokeWidth) {
+            state.strokeWidth = obj.strokeWidth;
+            state.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
+          }
         }
+        updateSizeSliderRange();
         renderSwatches();
       }
       updateGripHandles();
@@ -1586,7 +1608,7 @@
     };
 
     canvas.on('mouse:down', (opt) => {
-      if (!state.hasImage || state.tool === 'select' || isPinching) return;
+      if (!state.hasImage || state.tool === 'select' || isPinching || Date.now() < pinchCooldownUntil) return;
       if (opt.e && opt.e.touches && opt.e.touches.length >= 2) return;
 
       const p = canvas.getPointer(opt.e);
