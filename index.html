@@ -34,18 +34,17 @@
       font-family: 'Inter', sans-serif;
       overscroll-behavior: none;
     }
-    /* Ngăn cuộn trang mặc định khi vẽ, việc zoom/pan 2 ngón do JS điều khiển */
     #canvas-wrapper, .canvas-container, canvas {
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
-    /* Căn giữa khi ảnh nhỏ hơn màn hình và không cắt góc khi phóng to */
     .canvas-container {
       margin: auto !important;
       flex-shrink: 0;
+      transform-origin: center center;
+      will-change: transform;
     }
-    /* Ẩn thanh cuộn nhưng vẫn cuộn mượt */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -53,7 +52,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* Thanh trượt đẹp cho mobile */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -72,7 +70,6 @@
       border: 2px solid #f8fafc;
       cursor: pointer;
     }
-    /* Viền sọc caro cho ô "Không tô" */
     .transparent-swatch {
       background-image: linear-gradient(45deg, #475569 25%, transparent 25%),
                         linear-gradient(-45deg, #475569 25%, transparent 25%),
@@ -94,7 +91,6 @@
 
   <!-- ==================== TOP BAR ==================== -->
   <header class="shrink-0 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-2 py-2 flex items-center justify-between gap-1 z-30">
-    <!-- Trái: Chọn ảnh / Chụp ảnh -->
     <div class="flex items-center gap-1">
       <button id="btn-open" class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium transition" title="Chọn ảnh từ máy">
         <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -106,7 +102,6 @@
       </button>
     </div>
 
-    <!-- Giữa: Undo / Redo / Delete / Zoom -->
     <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
       <button id="btn-undo" disabled class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 active:scale-95 transition" title="Hoàn tác">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/></svg>
@@ -129,7 +124,6 @@
       </button>
     </div>
 
-    <!-- Phải: Lưu ảnh -->
     <button id="btn-export" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-semibold shadow-lg shadow-sky-900/40 transition shrink-0" title="Lưu ảnh độ phân giải gốc">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
       <span>Lưu ảnh</span>
@@ -138,7 +132,6 @@
 
   <!-- ==================== VÙNG LÀM VIỆC CANVAS ==================== -->
   <main id="workspace" class="relative flex-1 w-full overflow-hidden bg-slate-950 flex items-center justify-center">
-    <!-- Màn hình chào khi chưa có ảnh -->
     <div id="empty-state" class="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-slate-950">
       <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4 shadow-xl">
         <svg class="w-8 h-8 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -162,17 +155,14 @@
       </div>
     </div>
 
-    <!-- Container chứa Fabric Canvas (cho phép scroll khi zoom lớn hơn màn hình) -->
     <div id="canvas-wrapper" class="relative flex w-full h-full overflow-auto no-scrollbar p-2">
       <canvas id="c"></canvas>
     </div>
 
-    <!-- Nhãn trạng thái zoom & kích thước ảnh -->
     <div id="status-badge" class="hidden absolute top-2 left-2 z-10 px-2.5 py-1 rounded-full bg-slate-900/85 backdrop-blur border border-slate-700/80 text-[11px] font-medium text-slate-300 pointer-events-none">
       100%
     </div>
 
-    <!-- Thanh điều khiển nổi khi đang vẽ Đa giác (Polygon) -->
     <div id="polygon-bar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-slate-900/95 backdrop-blur border border-sky-500/60 px-2.5 py-1.5 rounded-full shadow-2xl">
       <span id="polygon-count" class="text-[11px] font-semibold text-sky-400 px-1.5 whitespace-nowrap">0 đỉnh</span>
       <button id="poly-btn-undo" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-medium text-slate-200 whitespace-nowrap transition">
@@ -187,15 +177,12 @@
     </div>
   </main>
 
-  <!-- ==================== PROPERTIES PANEL (Ẩn/hiện theo công cụ) ==================== -->
+  <!-- ==================== PROPERTIES PANEL ==================== -->
   <section id="properties-panel" class="hidden shrink-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-3 py-2.5 z-20 space-y-2">
-    <!-- Hàng 1: Màu viền/chữ + Nút sửa nội dung nhanh -->
     <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
       <div class="flex items-center gap-1.5 shrink-0">
         <span class="text-[11px] text-slate-400 font-medium w-10">Viền:</span>
-        <div id="stroke-swatches" class="flex items-center gap-1.5">
-          <!-- Sinh bằng JS -->
-        </div>
+        <div id="stroke-swatches" class="flex items-center gap-1.5"></div>
         <label class="relative w-6 h-6 rounded-full border border-slate-500 overflow-hidden cursor-pointer shrink-0 flex items-center justify-center bg-gradient-to-tr from-pink-500 via-yellow-400 to-cyan-400" title="Màu tùy chỉnh">
           <input id="stroke-picker" type="color" value="#ef4444" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
         </label>
@@ -205,23 +192,19 @@
       </button>
     </div>
 
-    <!-- Hàng 2: Màu đổ nền (Fill) -->
     <div id="fill-row" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
       <span class="text-[11px] text-slate-400 font-medium w-10 shrink-0">Nền:</span>
       <button id="btn-no-fill" class="w-6 h-6 rounded-full border-2 border-slate-500 transparent-swatch shrink-0 transition" title="Không tô màu (trong suốt)"></button>
-      <div id="fill-swatches" class="flex items-center gap-1.5">
-        <!-- Sinh bằng JS -->
-      </div>
+      <div id="fill-swatches" class="flex items-center gap-1.5"></div>
       <label class="relative w-6 h-6 rounded-full border border-slate-500 overflow-hidden cursor-pointer shrink-0 flex items-center justify-center bg-gradient-to-tr from-pink-500 via-yellow-400 to-cyan-400" title="Màu nền tùy chỉnh">
         <input id="fill-picker" type="color" value="#facc15" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
       </label>
     </div>
 
-    <!-- Hàng 3: Độ dày nét / Cỡ chữ & Độ mờ (không thêm nút +/-) -->
     <div class="grid grid-cols-2 gap-3 pt-0.5">
       <div class="flex items-center gap-2">
         <span class="text-[11px] text-slate-400 whitespace-nowrap">Nét/Cỡ:</span>
-        <input id="size-slider" type="range" min="1" max="16" step="0.5" value="4" class="flex-1 min-w-0" />
+        <input id="size-slider" type="range" min="1" max="10" step="0.1" value="4" class="flex-1 min-w-0" />
         <span id="size-value" class="text-[11px] font-semibold text-slate-200 w-7 text-right">4</span>
       </div>
       <div class="flex items-center gap-2">
@@ -232,7 +215,7 @@
     </div>
   </section>
 
-  <!-- ==================== BOTTOM TOOLBAR (Cuộn ngang) ==================== -->
+  <!-- ==================== BOTTOM TOOLBAR ==================== -->
   <nav class="shrink-0 bg-slate-900 border-t border-slate-800 px-2 py-2 z-30 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:justify-center">
       <button data-tool="select" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-sky-600 text-white transition active:scale-95">
@@ -282,7 +265,7 @@
     </div>
   </nav>
 
-  <!-- ==================== MODAL NHẬP TEXT / KÍCH THƯỚC / GHI CHÚ (NEO TRÊN ĐỂ KHÔNG BỊ BÀN PHÍM CHE) ==================== -->
+  <!-- ==================== MODAL NHẬP TEXT / KÍCH THƯỚC / GHI CHÚ ==================== -->
   <div id="text-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center p-4 pt-8 sm:pt-16">
     <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl">
       <h3 id="modal-title" class="text-sm font-semibold text-white mb-2">Nhập nội dung</h3>
@@ -326,11 +309,14 @@
       { hex: '#000000', name: 'Đen' }
     ];
 
+    const EXTRA_PROPS = ['customType', 'metaData', 'isGripHandle'];
+
     const state = {
       tool: 'select',
       strokeColor: '#ef4444',
       fillColor: 'transparent',
       strokeWidth: 4,
+      baseStrokeWidth: 4,
       fontSize: 24,
       opacity: 1,
       hasImage: false,
@@ -340,20 +326,23 @@
       resScale: 1,
       zoomFactor: 1,
       exportFormat: 'png',
-      // Lịch sử Undo/Redo
       history: [],
       historyIndex: -1,
       isRestoring: false
     };
 
-    // Trạng thái thao tác cảm ứng 2 ngón (Pinch-to-zoom & Pan)
+    // Trạng thái thao tác cảm ứng 2 ngón (Pinch-to-zoom mượt bằng GPU CSS transform)
     let isPinching = false;
     let pinchStartDist = 0;
     let pinchStartZoom = 1;
+    let pinchPendingZoom = 1;
     let pinchStartMid = { x: 0, y: 0 };
-    let pinchStartScroll = { left: 0, top: 0 };
+    let pinchTranslate = { x: 0, y: 0 };
 
-    // Cấu hình góc nắm lớn hơn cho màn hình cảm ứng Android
+    // Cờ kiểm soát vòng lặp kéo Grip & khóa di chuyển 2 nhịp
+    let isDraggingGrip = false;
+    let pendingUnlockObj = null;
+
     fabric.Object.prototype.set({
       cornerColor: '#38bdf8',
       cornerStrokeColor: '#0f172a',
@@ -367,7 +356,7 @@
 
     const canvas = new fabric.Canvas('c', {
       preserveObjectStacking: true,
-      selection: true,
+      selection: false,
       stopContextMenu: true,
       fireRightClick: false
     });
@@ -391,7 +380,10 @@
     const polygonBar = document.getElementById('polygon-bar');
     const polygonCount = document.getElementById('polygon-count');
 
-    // Toast tiện ích
+    function getCanvasContainerEl() {
+      return canvas.wrapperEl || canvasWrapper.querySelector('.canvas-container');
+    }
+
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -401,7 +393,6 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    // Modal nhập nội dung (luôn neo trên, tránh bàn phím che)
     function openTextModal({ title, placeholder, defaultValue = '', onConfirm }) {
       const modal = document.getElementById('text-modal');
       const input = document.getElementById('modal-input');
@@ -428,23 +419,55 @@
     }
 
     // =========================================================================
-    // KHỞI TẠO BẢNG MÀU & THANH TRƯỢT NÉT/CỠ MỊN
+    // KHÓA DI CHUYỂN 2 NHỊP (CHỌN XONG MỚI ĐƯỢC KÉO)
+    // =========================================================================
+    function setObjectMovementLocked(obj, locked) {
+      if (!obj || obj.isGripHandle) return;
+      obj.set({
+        lockMovementX: locked,
+        lockMovementY: locked
+      });
+    }
+
+    function lockAllObjectsMovement() {
+      canvas.forEachObject(o => {
+        if (!o.isGripHandle) setObjectMovementLocked(o, true);
+      });
+    }
+
+    function applyGripObjectStyle(obj) {
+      if (!obj || obj.isGripHandle) return;
+      const t = obj.customType || obj.type;
+      const useGripOnly = (t === 'line' || t === 'arrow' || t === 'dimension' || t === 'callout' || t === 'polygon');
+      if (useGripOnly) {
+        obj.set({
+          hasControls: false,
+          hasBorders: false
+        });
+      }
+      if (t === 'polygon') {
+        obj.set('objectCaching', false);
+      }
+    }
+
+    // =========================================================================
+    // BẢNG MÀU & THANH TRƯỢT NÉT/CỠ (BIÊN ĐỘ GỌN ~1/3)
     // =========================================================================
     function formatSizeVal(v) {
       const num = Number(v);
       return Number.isInteger(num) ? String(num) : num.toFixed(1);
     }
 
-    function updateSizeSliderRange(screenScale) {
-      // Thu hẹp biên độ tối đa để kéo trên điện thoại mượt và chuẩn xác hơn
-      const minVal = Math.max(0.5, +(0.8 / screenScale).toFixed(1));
-      const maxVal = Math.max(12, +(state.strokeWidth * 2.8).toFixed(1));
-      const stepVal = state.strokeWidth >= 8 ? 0.5 : 0.25;
+    function updateSizeSliderRange() {
+      const base = Math.max(1, state.baseStrokeWidth || state.strokeWidth || 4);
+      const minVal = Math.max(0.5, +(base * 0.5).toFixed(1));
+      const maxVal = Math.max(minVal + 1, +(base * 1.5).toFixed(1));
+      const stepVal = base >= 6 ? 0.2 : 0.1;
       sizeSlider.min = minVal;
       sizeSlider.max = maxVal;
       sizeSlider.step = stepVal;
-      sizeSlider.value = state.strokeWidth;
-      sizeValue.textContent = formatSizeVal(state.strokeWidth);
+      sizeSlider.value = Math.min(maxVal, Math.max(minVal, state.strokeWidth));
+      sizeValue.textContent = formatSizeVal(sizeSlider.value);
     }
 
     function renderSwatches() {
@@ -512,13 +535,38 @@
     };
 
     // =========================================================================
-    // LỊCH SỬ UNDO / REDO
+    // LỊCH SỬ UNDO / REDO (LỌC SẠCH GRIP & ÁP LẠI STYLE SAU KHI TẢI)
     // =========================================================================
-    const EXTRA_PROPS = ['customType', 'metaData'];
+    function removeAllGripObjectsFromCanvas() {
+      const strayGrips = canvas.getObjects().filter(o => o.isGripHandle);
+      strayGrips.forEach(g => canvas.remove(g));
+      gripHandles = [];
+    }
 
     function saveHistory() {
       if (state.isRestoring || !state.hasImage) return;
-      const json = JSON.stringify(canvas.toJSON(EXTRA_PROPS));
+      const hadActive = canvas.getActiveObject();
+      const tempTarget = gripTarget;
+
+      // Gỡ toàn bộ đối tượng Grip (kể cả nút mồ côi nếu có) trước khi chụp JSON
+      const existingGrips = canvas.getObjects().filter(o => o.isGripHandle);
+      existingGrips.forEach(g => canvas.remove(g));
+
+      const raw = canvas.toJSON(EXTRA_PROPS);
+      if (Array.isArray(raw.objects)) {
+        raw.objects = raw.objects.filter(o => !o.isGripHandle);
+      }
+      const json = JSON.stringify(raw);
+
+      // Gắn lại grip hiện tại nếu vẫn đang chọn đối tượng
+      if (hadActive && !hadActive.isGripHandle && state.tool === 'select') {
+        gripHandles.forEach(g => {
+          canvas.add(g);
+          canvas.bringToFront(g);
+        });
+        gripTarget = tempTarget;
+      }
+
       if (state.historyIndex < state.history.length - 1) {
         state.history = state.history.slice(0, state.historyIndex + 1);
       }
@@ -540,7 +588,22 @@
       if (index < 0 || index >= state.history.length) return;
       state.isRestoring = true;
       state.historyIndex = index;
+      clearGripHandles();
+
       canvas.loadFromJSON(state.history[index], () => {
+        // Loại bỏ grip lạc (nếu có) và áp lại kiểu Grip + khóa di chuyển mặc định
+        removeAllGripObjectsFromCanvas();
+        const isSelect = state.tool === 'select';
+        canvas.forEachObject(o => {
+          applyGripObjectStyle(o);
+          setObjectMovementLocked(o, true);
+          o.selectable = isSelect;
+          o.evented = isSelect;
+          if (o.customType && o.metaData) {
+            o._lastCenter = o.getCenterPoint();
+          }
+        });
+        canvas.discardActiveObject();
         canvas.renderAll();
         state.isRestoring = false;
         updateHistoryButtons();
@@ -576,6 +639,8 @@
     function applyZoom() {
       if (!state.hasImage) return;
       const scale = state.baseScale * state.zoomFactor;
+      const el = getCanvasContainerEl();
+      if (el) el.style.transform = '';
       canvas.setWidth(Math.round(state.origWidth * scale));
       canvas.setHeight(Math.round(state.origHeight * scale));
       canvas.setZoom(scale);
@@ -601,13 +666,13 @@
         canvas.setBackgroundImage(img, () => {
           fitCanvasToScreen();
 
-          // Tính kích thước mặc định theo màn hình hiển thị (~15px chữ, ~2.5px nét)
           const screenScale = Math.max(0.05, state.baseScale);
           state.resScale = 1 / screenScale;
-          state.strokeWidth = Math.max(2, +(2.5 / screenScale).toFixed(1));
+          state.baseStrokeWidth = Math.max(2, +(2.5 / screenScale).toFixed(1));
+          state.strokeWidth = state.baseStrokeWidth;
           state.fontSize = Math.max(14, Math.round(15 / screenScale));
 
-          updateSizeSliderRange(screenScale);
+          updateSizeSliderRange();
 
           state.history = [];
           state.historyIndex = -1;
@@ -679,7 +744,7 @@
     });
 
     // =========================================================================
-    // CẢM ỨNG 2 NGÓN: PINCH-TO-ZOOM & PAN NGAY TRONG CHẾ ĐỘ VẼ
+    // CẢM ỨNG 2 NGÓN: PINCH-TO-ZOOM MƯỢT BẰNG CSS TRANSFORM (KHÔNG GIẬT LAG)
     // =========================================================================
     function getTouchDistance(t1, t2) {
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
@@ -714,11 +779,9 @@
         const t2 = e.touches[1];
         pinchStartDist = Math.max(10, getTouchDistance(t1, t2));
         pinchStartZoom = state.zoomFactor;
+        pinchPendingZoom = state.zoomFactor;
         pinchStartMid = getTouchMidpoint(t1, t2);
-        pinchStartScroll = {
-          left: canvasWrapper.scrollLeft,
-          top: canvasWrapper.scrollTop
-        };
+        pinchTranslate = { x: 0, y: 0 };
       }
     }, { passive: false, capture: true });
 
@@ -730,34 +793,44 @@
         const t1 = e.touches[0];
         const t2 = e.touches[1];
         const newDist = getTouchDistance(t1, t2);
-        const ratio = newDist / pinchStartDist;
-        const newZoom = Math.min(6, Math.max(0.4, +(pinchStartZoom * ratio).toFixed(2)));
+        const rawZoom = pinchStartZoom * (newDist / pinchStartDist);
+        pinchPendingZoom = Math.min(6, Math.max(0.4, +rawZoom.toFixed(3)));
+        const cssScale = pinchPendingZoom / state.zoomFactor;
+
         const mid = getTouchMidpoint(t1, t2);
-
-        if (newZoom !== state.zoomFactor) {
-          const prevZoom = state.zoomFactor;
-          state.zoomFactor = newZoom;
-          applyZoom();
-          const zoomRatio = newZoom / prevZoom;
-          const wrapRect = canvasWrapper.getBoundingClientRect();
-          const focusX = mid.x - wrapRect.left;
-          const focusY = mid.y - wrapRect.top;
-          canvasWrapper.scrollLeft = (canvasWrapper.scrollLeft + focusX) * zoomRatio - focusX;
-          canvasWrapper.scrollTop = (canvasWrapper.scrollTop + focusY) * zoomRatio - focusY;
-        }
-
-        // Kéo trượt mượt bằng 2 ngón
-        const dx = mid.x - pinchStartMid.x;
-        const dy = mid.y - pinchStartMid.y;
-        canvasWrapper.scrollLeft -= dx;
-        canvasWrapper.scrollTop -= dy;
+        pinchTranslate.x += (mid.x - pinchStartMid.x);
+        pinchTranslate.y += (mid.y - pinchStartMid.y);
         pinchStartMid = mid;
+
+        // Chỉ thay đổi transform trên GPU -> không cấp phát lại canvas khi đang vuốt
+        const el = getCanvasContainerEl();
+        if (el) {
+          el.style.transform = `translate3d(${pinchTranslate.x}px, ${pinchTranslate.y}px, 0) scale(${cssScale})`;
+        }
+        statusBadge.textContent = `${Math.round(pinchPendingZoom * 100)}% • ${state.origWidth}×${state.origHeight}px`;
       }
     }, { passive: false, capture: true });
 
     canvasWrapper.addEventListener('touchend', (e) => {
       if (isPinching && e.touches.length < 2) {
-        // Nhả tay khỏi thao tác zoom -> giữ khóa ngắn để tránh chấm nhầm điểm cuối
+        const prevZoom = state.zoomFactor;
+        const targetZoom = pinchPendingZoom;
+        const tx = pinchTranslate.x;
+        const ty = pinchTranslate.y;
+        const wrapRect = canvasWrapper.getBoundingClientRect();
+        const focusX = pinchStartMid.x - wrapRect.left;
+        const focusY = pinchStartMid.y - wrapRect.top;
+
+        state.zoomFactor = targetZoom;
+        applyZoom();
+
+        if (prevZoom > 0) {
+          const zoomRatio = targetZoom / prevZoom;
+          canvasWrapper.scrollLeft = Math.max(0, (canvasWrapper.scrollLeft + focusX) * zoomRatio - focusX - tx);
+          canvasWrapper.scrollTop = Math.max(0, (canvasWrapper.scrollTop + focusY) * zoomRatio - focusY - ty);
+        }
+
+        pinchTranslate = { x: 0, y: 0 };
         setTimeout(() => { isPinching = false; }, 120);
       }
     }, { passive: true, capture: true });
@@ -779,13 +852,15 @@
       });
 
       const isSelect = tool === 'select';
-      canvas.selection = isSelect;
       canvas.forEachObject(o => {
-        o.selectable = isSelect;
-        o.evented = isSelect;
+        if (!o.isGripHandle) {
+          o.selectable = isSelect;
+          o.evented = isSelect;
+        }
       });
       if (!isSelect) {
         canvas.discardActiveObject();
+        lockAllObjectsMovement();
       }
       if (tool === 'polygon') {
         updatePolygonBar();
@@ -816,6 +891,7 @@
     }
 
     function updateSelectionUI() {
+      if (isDraggingGrip) return;
       const obj = canvas.getActiveObject();
       btnDelete.disabled = !obj || Boolean(obj.isGripHandle);
       if (obj && !obj.isGripHandle) {
@@ -895,20 +971,44 @@
 
     function rebuildObjectGroup(oldObj, newObj) {
       newObj.set({ opacity: oldObj.opacity });
+      applyGripObjectStyle(newObj);
+      setObjectMovementLocked(newObj, oldObj.lockMovementX);
       const idx = canvas.getObjects().indexOf(oldObj);
       canvas.remove(oldObj);
       canvas.insertAt(newObj, Math.max(0, idx));
       canvas.setActiveObject(newObj);
     }
 
-    canvas.on('selection:created', updateSelectionUI);
-    canvas.on('selection:updated', updateSelectionUI);
-    canvas.on('selection:cleared', updateSelectionUI);
-    canvas.on('object:modified', () => saveHistory());
+    // Xử lý khóa di chuyển 2 nhịp: nhịp 1 chọn (khóa), nhả tay ra mới mở khóa
+    canvas.on('selection:created', (e) => {
+      if (isDraggingGrip) return;
+      const obj = e.selected && e.selected[0];
+      if (obj && !obj.isGripHandle) {
+        lockAllObjectsMovement();
+        pendingUnlockObj = obj;
+      }
+      updateSelectionUI();
+    });
+    canvas.on('selection:updated', (e) => {
+      if (isDraggingGrip) return;
+      const obj = e.selected && e.selected[0];
+      if (obj && !obj.isGripHandle) {
+        lockAllObjectsMovement();
+        pendingUnlockObj = obj;
+      }
+      updateSelectionUI();
+    });
+    canvas.on('selection:cleared', () => {
+      if (isDraggingGrip) return;
+      pendingUnlockObj = null;
+      lockAllObjectsMovement();
+      updateSelectionUI();
+    });
 
     btnDelete.onclick = () => {
-      const actives = canvas.getActiveObjects();
+      const actives = canvas.getActiveObjects().filter(o => !o.isGripHandle);
       if (!actives.length) return;
+      clearGripHandles();
       actives.forEach(o => canvas.remove(o));
       canvas.discardActiveObject();
       canvas.renderAll();
@@ -918,7 +1018,7 @@
 
     function editSelectedObjectText() {
       const obj = canvas.getActiveObject();
-      if (!obj) return;
+      if (!obj || obj.isGripHandle) return;
       if (obj.customType === 'dimension' && obj.metaData) {
         openTextModal({
           title: 'Sửa số đo kích thước',
@@ -966,33 +1066,21 @@
     });
 
     // =========================================================================
-    // HỆ THỐNG GRIP EDITING (CHỈNH SỬA TỪNG ĐỈNH / ĐẦU MÚT)
+    // HỆ THỐNG GRIP EDITING (ĐÃ GIẢM 1/2 KÍCH THƯỚC & CHỐNG LẶP KHI KÉO)
     // =========================================================================
     let gripHandles = [];
     let gripTarget = null;
 
-    function applyGripObjectStyle(obj) {
-      if (!obj || obj.isGripHandle) return;
-      const t = obj.customType || obj.type;
-      const useGripOnly = (t === 'line' || t === 'arrow' || t === 'dimension' || t === 'callout' || t === 'polygon');
-      if (useGripOnly) {
-        obj.set({
-          hasControls: false,
-          hasBorders: false
-        });
-      }
-    }
-
     function clearGripHandles() {
-      gripHandles.forEach(h => canvas.remove(h));
-      gripHandles = [];
+      removeAllGripObjectsFromCanvas();
       gripTarget = null;
     }
 
     function createGripCircle(x, y, fillColor, onDrag) {
       const zoom = canvas.getZoom() || 1;
-      const radius = Math.max(6, 11 / zoom);
-      const strokeW = Math.max(1.5, 2.5 / zoom);
+      // Giảm 1/2 so với bản trước (từ 11/zoom xuống 5.5/zoom)
+      const radius = Math.max(3, 5.5 / zoom);
+      const strokeW = Math.max(1, 1.25 / zoom);
       const handle = new fabric.Circle({
         left: x,
         top: y,
@@ -1009,19 +1097,26 @@
         hoverCursor: 'move',
         moveCursor: 'move',
         isGripHandle: true,
-        excludeFromExport: true
+        excludeFromExport: true,
+        padding: 10
+      });
+      handle.on('mousedown', () => {
+        isDraggingGrip = true;
       });
       handle.on('moving', () => {
+        isDraggingGrip = true;
         onDrag(handle.left, handle.top);
       });
       handle.on('mouseup', () => {
+        isDraggingGrip = false;
         saveHistory();
       });
       return handle;
     }
 
     function updateGripHandles() {
-      let active = canvas.getActiveObject();
+      if (isDraggingGrip) return;
+      const active = canvas.getActiveObject();
       if (active && active.isGripHandle) return;
       clearGripHandles();
       if (!active || state.tool !== 'select') return;
@@ -1036,8 +1131,9 @@
         const p2 = fabric.util.transformPoint({ x: pts.x2, y: pts.y2 }, matrix);
 
         const syncLine = (np1, np2) => {
-          active.set({ x1: np1.x, y1: np1.y, x2: np2.x, y2: np2.y });
-          active.setCoords();
+          if (!gripTarget) return;
+          gripTarget.set({ x1: np1.x, y1: np1.y, x2: np2.x, y2: np2.y });
+          gripTarget.setCoords();
           canvas.renderAll();
         };
 
@@ -1053,14 +1149,16 @@
       } else if ((type === 'arrow' || type === 'dimension') && active.metaData) {
         const m = active.metaData;
         const syncGroup = () => {
+          const prev = gripTarget;
+          if (!prev) return;
           const newObj = type === 'arrow' ? buildArrowGroup(m) : buildDimensionGroup(m);
-          newObj.set({ opacity: active.opacity });
-          const idx = canvas.getObjects().indexOf(active);
-          canvas.remove(active);
+          newObj.set({ opacity: prev.opacity });
+          applyGripObjectStyle(newObj);
+          setObjectMovementLocked(newObj, false);
+          const idx = canvas.getObjects().indexOf(prev);
+          canvas.remove(prev);
           canvas.insertAt(newObj, Math.max(0, idx));
-          active = newObj;
           gripTarget = newObj;
-          canvas.setActiveObject(newObj);
           gripHandles.forEach(g => canvas.bringToFront(g));
           canvas.renderAll();
         };
@@ -1077,14 +1175,16 @@
       } else if (type === 'callout' && active.metaData) {
         const m = active.metaData;
         const syncCallout = () => {
+          const prev = gripTarget;
+          if (!prev) return;
           const newObj = buildCalloutGroup(m);
-          newObj.set({ opacity: active.opacity });
-          const idx = canvas.getObjects().indexOf(active);
-          canvas.remove(active);
+          newObj.set({ opacity: prev.opacity });
+          applyGripObjectStyle(newObj);
+          setObjectMovementLocked(newObj, false);
+          const idx = canvas.getObjects().indexOf(prev);
+          canvas.remove(prev);
           canvas.insertAt(newObj, Math.max(0, idx));
-          active = newObj;
           gripTarget = newObj;
-          canvas.setActiveObject(newObj);
           gripHandles.forEach(g => canvas.bringToFront(g));
           canvas.renderAll();
         };
@@ -1108,14 +1208,15 @@
             matrix
           );
           const h = createGripCircle(worldPt.x, worldPt.y, '#0ea5e9', (nx, ny) => {
-            const inv = fabric.util.invertTransform(active.calcTransformMatrix());
+            if (!gripTarget) return;
+            const inv = fabric.util.invertTransform(gripTarget.calcTransformMatrix());
             const localPt = fabric.util.transformPoint({ x: nx, y: ny }, inv);
-            active.points[idx] = {
-              x: localPt.x + (active.pathOffset ? active.pathOffset.x : 0),
-              y: localPt.y + (active.pathOffset ? active.pathOffset.y : 0)
+            gripTarget.points[idx] = {
+              x: localPt.x + (gripTarget.pathOffset ? gripTarget.pathOffset.x : 0),
+              y: localPt.y + (gripTarget.pathOffset ? gripTarget.pathOffset.y : 0)
             };
-            active.dirty = true;
-            active.setCoords();
+            gripTarget.dirty = true;
+            gripTarget.setCoords();
             canvas.renderAll();
           });
           gripHandles.push(h);
@@ -1132,6 +1233,7 @@
       }
     });
     canvas.on('object:modified', (e) => {
+      if (isDraggingGrip) return;
       if (e.target && !e.target.isGripHandle) {
         if (e.target.customType && e.target.metaData) {
           const m = e.target.metaData;
@@ -1149,18 +1251,6 @@
         saveHistory();
       }
     });
-
-    const _origSaveHistory = saveHistory;
-    saveHistory = function () {
-      if (state.isRestoring || !state.hasImage) return;
-      const tempGrips = [...gripHandles];
-      tempGrips.forEach(g => canvas.remove(g));
-      _origSaveHistory();
-      tempGrips.forEach(g => {
-        canvas.add(g);
-        canvas.bringToFront(g);
-      });
-    };
 
     // =========================================================================
     // HÀM DỰNG HÌNH VECTOR: MŨI TÊN, KÍCH THƯỚC, GHI CHÚ CALLOUT
@@ -1347,7 +1437,6 @@
         originY: 'center'
       });
 
-      // Tự động neo đường mũi tên vào giữa cạnh trái hoặc giữa cạnh phải của khung note
       const anchorX = x1 <= x2 ? (x2 - boxW / 2) : (x2 + boxW / 2);
       const anchorY = y2;
 
@@ -1388,7 +1477,7 @@
     }
 
     // =========================================================================
-    // XỬ LÝ VẼ KÉO THẢ TRÊN CANVAS (CHUỘT & CẢM ỨNG 1 NGÓN)
+    // XỬ LÝ VẼ KÉO THẢ & MỞ KHÓA SAU KHI CHỌN XONG
     // =========================================================================
     let isDrawing = false;
     let startPt = null;
@@ -1421,7 +1510,7 @@
       }
 
       const zoom = canvas.getZoom() || 1;
-      const dotRadius = Math.max(6, 8 / zoom);
+      const dotRadius = Math.max(4, 6 / zoom);
 
       if (polyPoints.length >= 2) {
         const previewLine = new fabric.Polyline(polyPoints, {
@@ -1445,7 +1534,7 @@
           radius: isFirst ? dotRadius * 1.35 : dotRadius,
           fill: isFirst ? '#22c55e' : '#38bdf8',
           stroke: '#0f172a',
-          strokeWidth: Math.max(1.5, 2 / zoom),
+          strokeWidth: Math.max(1.2, 1.5 / zoom),
           originX: 'center',
           originY: 'center',
           selectable: false,
@@ -1476,9 +1565,11 @@
         hasControls: false,
         hasBorders: false
       });
+      setObjectMovementLocked(polygon, true);
       canvas.add(polygon);
       canvas.setActiveObject(polygon);
       setTool('select');
+      setObjectMovementLocked(polygon, false);
       saveHistory();
       showToast('Đã tạo đa giác!');
     }
@@ -1537,9 +1628,11 @@
               originX: 'center',
               originY: 'center'
             });
+            setObjectMovementLocked(txt, true);
             canvas.add(txt);
             canvas.setActiveObject(txt);
             setTool('select');
+            setObjectMovementLocked(txt, false);
             saveHistory();
           }
         });
@@ -1604,6 +1697,24 @@
     });
 
     canvas.on('mouse:up', (opt) => {
+      // Sau khi nhả tay từ cú chạm chọn lần đầu mới mở khóa di chuyển cho đối tượng đang chọn
+      if (state.tool === 'select') {
+        if (isDraggingGrip) {
+          isDraggingGrip = false;
+          if (gripTarget) {
+            canvas.setActiveObject(gripTarget);
+            gripHandles.forEach(g => canvas.bringToFront(g));
+            canvas.renderAll();
+          }
+          return;
+        }
+        if (pendingUnlockObj) {
+          setObjectMovementLocked(pendingUnlockObj, false);
+          pendingUnlockObj = null;
+        }
+        return;
+      }
+
       if (isPinching || !isDrawing || !tempShape || !startPt) return;
       isDrawing = false;
       const p = canvas.getPointer(opt.e);
@@ -1623,9 +1734,11 @@
           color: state.strokeColor, strokeWidth: state.strokeWidth
         });
         arrow.set('opacity', state.opacity);
+        setObjectMovementLocked(arrow, true);
         canvas.add(arrow);
         canvas.setActiveObject(arrow);
         setTool('select');
+        setObjectMovementLocked(arrow, false);
         saveHistory();
       } else if (state.tool === 'dimension') {
         canvas.remove(drawn);
@@ -1643,9 +1756,11 @@
               label: val || '0 mm'
             });
             dim.set('opacity', state.opacity);
+            setObjectMovementLocked(dim, true);
             canvas.add(dim);
             canvas.setActiveObject(dim);
             setTool('select');
+            setObjectMovementLocked(dim, false);
             saveHistory();
           }
         });
@@ -1666,17 +1781,21 @@
               text: val || 'Ghi chú'
             });
             callout.set('opacity', state.opacity);
+            setObjectMovementLocked(callout, true);
             canvas.add(callout);
             canvas.setActiveObject(callout);
             setTool('select');
+            setObjectMovementLocked(callout, false);
             saveHistory();
           }
         });
       } else {
         drawn.set({ selectable: true, evented: true });
         applyGripObjectStyle(drawn);
+        setObjectMovementLocked(drawn, true);
         canvas.setActiveObject(drawn);
         setTool('select');
+        setObjectMovementLocked(drawn, false);
         saveHistory();
       }
     });
