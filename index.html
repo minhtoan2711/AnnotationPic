@@ -1600,7 +1600,9 @@
       setObjectMovementLocked(obj, true);
       obj.set({ selectable: false, evented: false });
       obj.setCoords();
-      canvas.add(obj);
+      if (!canvas.getObjects().includes(obj)) {
+        canvas.add(obj);
+      }
       canvas.discardActiveObject();
       canvas.renderAll();
       saveHistory();
