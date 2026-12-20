@@ -590,7 +590,7 @@
       const json = JSON.stringify(raw);
 
       // Gắn lại grip hiện tại nếu vẫn đang chọn đối tượng
-      if (hadActive && !hadActive.isGripHandle && state.tool === 'select') {
+      if (hadActive && !hadActive.isGripHandle && state.tool !== 'erase') {
         gripHandles.forEach(g => {
           canvas.add(g);
           canvas.bringToFront(g);
@@ -1166,7 +1166,7 @@
       const active = canvas.getActiveObject();
       if (active && active.isGripHandle) return;
       clearGripHandles();
-      if (!active || state.tool !== 'select') return;
+      if (!active || state.tool === 'erase') return;
 
       gripTarget = active;
       const type = active.customType || active.type;
@@ -1597,14 +1597,26 @@
     }
     function finalizeDrawnObject(obj) {
       applyGripObjectStyle(obj);
-      setObjectMovementLocked(obj, true);
-      obj.set({ selectable: false, evented: false });
+
+      // Mở khóa chọn & kéo di chuyển ngay cho đối tượng vừa vẽ
+      setObjectMovementLocked(obj, false);
+      obj.set({ selectable: true, evented: true });
       obj.setCoords();
+
       if (!canvas.getObjects().includes(obj)) {
         canvas.add(obj);
       }
-      canvas.discardActiveObject();
-      canvas.renderAll();
+
+      // Khóa lại các đối tượng cũ khác để tránh chạm nhầm
+      canvas.getObjects().forEach(o => {
+        if (o !== obj && !o.isGripHandle) {
+          o.set({ selectable: false, evented: false });
+        }
+      });
+
+      canvas.setActiveObject(obj);
+      canvas.requestRenderAll();
+      if (typeof updateGripHandles === 'function') updateGripHandles();
       saveHistory();
     }
     
@@ -1663,7 +1675,21 @@
         return;
       }
       if (opt.e && opt.e.touches && opt.e.touches.length >= 2) return;
-
+      const activeObj = canvas.getActiveObject();
+      if (activeObj) {
+        // Chạm trúng đối tượng vừa vẽ hoặc nút Grip -> cho kéo/sửa, không vẽ mới
+        if (opt.target && (opt.target === activeObj || opt.target.isGripHandle)) {
+          pendingTextPt = null;
+          isDrawing = false;
+          return;
+        }
+        // Chạm ra vùng trống -> chốt & khóa đối tượng cũ, tiếp tục vẽ hình mới
+        setObjectMovementLocked(activeObj, true);
+        activeObj.set({ selectable: false, evented: false });
+        canvas.discardActiveObject();
+        if (typeof clearGripHandles === 'function') clearGripHandles();
+        canvas.requestRenderAll();
+      }
       const p = canvas.getPointer(opt.e);
 
       if (state.tool === 'polygon') {
