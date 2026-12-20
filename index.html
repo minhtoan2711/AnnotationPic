@@ -224,7 +224,13 @@
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/></svg>
         <span class="text-[10px] font-medium whitespace-nowrap">Chọn</span>
       </button>
-
+      <button data-tool="erase" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Chạm vào đối tượng để xóa nhanh">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l5 5c.6.6.6 1.5 0 2.1L11 20M6 11l7 7"/>
+        </svg>
+        <span class="text-[10px] font-medium whitespace-nowrap">Xóa nhanh</span>
+      </button>
+      
       <button data-tool="dimension" class="tool-btn flex flex-col items-center justify-center min-w-[68px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M20 6v12M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>
         <span class="text-[10px] font-medium whitespace-nowrap">Kích thước</span>
@@ -359,11 +365,11 @@
       cornerColor: '#38bdf8',
       cornerStrokeColor: '#0f172a',
       borderColor: '#38bdf8',
-      cornerSize: 18,
-      touchCornerSize: 30,
+      cornerSize: 9,
+      touchCornerSize: 16,
       transparentCorners: false,
       cornerStyle: 'circle',
-      padding: 6
+      padding: 4
     });
 
     const canvas = new fabric.Canvas('c', {
@@ -448,6 +454,18 @@
     }
 
     function applyGripObjectStyle(obj) {
+      if (obj && obj.type === 'i-text') {
+        obj.set({
+          hasControls: false,
+          hasBorders: true,
+          lockScalingX: true,
+          lockScalingY: true,
+          lockRotation: true,
+          lockSkewingX: true,
+          lockSkewingY: true
+        });
+        return;
+      }
       if (!obj || obj.isGripHandle) return;
       const t = obj.customType || obj.type;
       const useGripOnly = (t === 'line' || t === 'arrow' || t === 'dimension' || t === 'callout' || t === 'polygon');
@@ -1619,6 +1637,24 @@
 
     canvas.on('mouse:down', (opt) => {
       if (!state.hasImage || state.tool === 'select' || isPinching || Date.now() < pinchCooldownUntil) return;
+      if (state.tool === 'erase') {
+        const p = canvas.getPointer(opt.e);
+        const pad = 10 / (state.baseScale * state.zoomFactor || 1);
+        const objs = canvas.getObjects().slice().reverse();
+        const hit = objs.find(o => {
+          if (o.isGripHandle || !o.visible) return false;
+          const b = o.getBoundingRect(true, true);
+          return p.x >= b.left - pad && p.x <= b.left + b.width + pad &&
+                 p.y >= b.top - pad && p.y <= b.top + b.height + pad;
+        });
+        if (hit) {
+          canvas.remove(hit);
+          canvas.renderAll();
+          saveHistory();
+          showToast('Đã xóa đối tượng');
+        }
+        return;
+      }
       if (opt.e && opt.e.touches && opt.e.touches.length >= 2) return;
 
       const p = canvas.getPointer(opt.e);
