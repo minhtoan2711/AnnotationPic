@@ -1599,6 +1599,7 @@
       applyGripObjectStyle(obj);
       setObjectMovementLocked(obj, true);
       obj.set({ selectable: false, evented: false });
+      obj.setCoords();
       canvas.add(obj);
       canvas.discardActiveObject();
       canvas.renderAll();
@@ -1641,20 +1642,19 @@
       if (!state.hasImage || state.tool === 'select' || isPinching || Date.now() < pinchCooldownUntil) return;
       if (state.tool === 'erase') {
         canvas.discardActiveObject();
-        const p = canvas.getPointer(opt.e);
-        const pad = 12 / (state.baseScale * state.zoomFactor || 1);
+        const p = canvas.getPointer(opt.e, false);
+        const pad = 12 / (canvas.getZoom() || 1);
         const objs = canvas.getObjects().slice().reverse();
         const hit = objs.find(o => {
           if (o.isGripHandle || !o.visible) return false;
           o.setCoords();
-          if (typeof o.containsPoint === 'function' && o.containsPoint(p)) return true;
           const b = o.getBoundingRect(true, true);
           return p.x >= b.left - pad && p.x <= b.left + b.width + pad &&
                  p.y >= b.top - pad && p.y <= b.top + b.height + pad;
         });
         if (hit) {
           canvas.remove(hit);
-          canvas.renderAll();
+          canvas.requestRenderAll();
           saveHistory();
           showToast('Đã xóa đối tượng');
         }
