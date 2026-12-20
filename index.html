@@ -590,7 +590,7 @@
       const json = JSON.stringify(raw);
 
       // Gắn lại grip hiện tại nếu vẫn đang chọn đối tượng
-      const keepObj = (hadActive && !hadActive.isGripHandle) ? hadActive : lastSelectedOwner;
+      const keepObj = (hadActive && !hadActive.isGripHandle) ? hadActive : (tempTarget || lastSelectedOwner);
       if (keepObj && state.tool !== 'erase' && canvas.getObjects().includes(keepObj)) {
         canvas.setActiveObject(keepObj);
         gripHandles.forEach(g => {
@@ -1158,6 +1158,14 @@
       });
       handle.on('mouseup', () => {
         isDraggingGrip = false;
+        const owner = gripTarget || lastSelectedOwner;
+        if (owner && state.tool !== 'erase' && canvas.getObjects().includes(owner)) {
+          lastSelectedOwner = owner;
+          setObjectMovementLocked(owner, false);
+          canvas.setActiveObject(owner);
+          updateGripHandles();
+          canvas.requestRenderAll();
+        }
         saveHistory();
       });
       return handle;
