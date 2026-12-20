@@ -765,11 +765,12 @@
     document.getElementById('btn-zoom-fit').onclick = fitCanvasToScreen;
 
     window.addEventListener('resize', () => {
-      if (state.hasImage) {
-        const oldZoom = state.zoomFactor;
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (state.hasImage && state.zoomFactor === 1) {
         fitCanvasToScreen();
-        state.zoomFactor = oldZoom;
-        applyZoom();
+      } else if (state.hasImage) {
+        setContainerTransform(panX, panY, 1);
       }
     });
 
@@ -1526,6 +1527,7 @@
     // XỬ LÝ VẼ KÉO THẢ & MỞ KHÓA SAU KHI CHỌN XONG
     // =========================================================================
     let isDrawing = false;
+    let pendingTextPt = null;
     let startPt = null;
     let tempShape = null;
 
@@ -1638,11 +1640,14 @@
     canvas.on('mouse:down', (opt) => {
       if (!state.hasImage || state.tool === 'select' || isPinching || Date.now() < pinchCooldownUntil) return;
       if (state.tool === 'erase') {
+        canvas.discardActiveObject();
         const p = canvas.getPointer(opt.e);
-        const pad = 10 / (state.baseScale * state.zoomFactor || 1);
+        const pad = 12 / (state.baseScale * state.zoomFactor || 1);
         const objs = canvas.getObjects().slice().reverse();
         const hit = objs.find(o => {
           if (o.isGripHandle || !o.visible) return false;
+          o.setCoords();
+          if (typeof o.containsPoint === 'function' && o.containsPoint(p)) return true;
           const b = o.getBoundingRect(true, true);
           return p.x >= b.left - pad && p.x <= b.left + b.width + pad &&
                  p.y >= b.top - pad && p.y <= b.top + b.height + pad;
@@ -1679,26 +1684,7 @@
 
       if (state.tool === 'text') {
         isDrawing = false;
-        openTextModal({
-          title: 'Thêm văn bản',
-          placeholder: 'Nhập chữ hiển thị trên ảnh...',
-          defaultValue: '',
-          onConfirm: (val) => {
-            if (!val) return;
-            const txt = new fabric.IText(val, {
-              left: p.x,
-              top: p.y,
-              fontFamily: 'Inter, sans-serif',
-              fontSize: state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale))),
-              fontWeight: 'bold',
-              fill: state.strokeColor,
-              opacity: state.opacity,
-              originX: 'center',
-              originY: 'center'
-            });
-            finalizeDrawnObject(txt);
-          }
-        });
+        pendingTextPt = { x: p.x, y: p.y };
         return;
       }
 
@@ -1778,6 +1764,33 @@
         return;
       }
 
+      if (state.tool === 'text' && pendingTextPt) {
+     const pt = pendingTextPt;
+     pendingTextPt = null;
+     if (!isPinching && Date.now() >= pinchCooldownUntil) {
+       openTextModal({
+         title: 'Thêm văn bản',
+         placeholder: 'Nhập chữ hiển thị trên ảnh...',
+         defaultValue: '',
+         onConfirm: (val) => {
+           if (!val) return;
+           const txt = new fabric.IText(val, {
+             left: pt.x,
+             top: pt.y,
+             fontFamily: 'Inter, sans-serif',
+             fontSize: state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale))),
+             fontWeight: 'bold',
+             fill: state.strokeColor,
+             opacity: state.opacity,
+             originX: 'center',
+             originY: 'center'
+           });
+           finalizeDrawnObject(txt);
+         }
+       });
+     }
+     return;
+   }
       if (isPinching || !isDrawing || !tempShape || !startPt) return;
       isDrawing = false;
       const p = canvas.getPointer(opt.e);
