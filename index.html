@@ -590,12 +590,14 @@
       const json = JSON.stringify(raw);
 
       // Gắn lại grip hiện tại nếu vẫn đang chọn đối tượng
-      if (hadActive && !hadActive.isGripHandle && state.tool !== 'erase') {
+      const keepObj = (hadActive && !hadActive.isGripHandle) ? hadActive : lastSelectedOwner;
+      if (keepObj && state.tool !== 'erase' && canvas.getObjects().includes(keepObj)) {
+        canvas.setActiveObject(keepObj);
         gripHandles.forEach(g => {
           canvas.add(g);
           canvas.bringToFront(g);
         });
-        gripTarget = tempTarget;
+        gripTarget = tempTarget || keepObj;
       }
 
       if (state.historyIndex < state.history.length - 1) {
@@ -1528,6 +1530,7 @@
     // =========================================================================
     let isDrawing = false;
     let pendingTextPt = null;
+    let lastSelectedOwner = null;
     let startPt = null;
     let tempShape = null;
 
@@ -1677,13 +1680,15 @@
       if (opt.e && opt.e.touches && opt.e.touches.length >= 2) return;
       const activeObj = canvas.getActiveObject();
       if (activeObj) {
-        // Chạm trúng đối tượng vừa vẽ hoặc nút Grip -> cho kéo/sửa, không vẽ mới
+        // Chạm trúng đối tượng đang chọn hoặc nút Grip -> nhớ lại đối tượng cha, không vẽ mới
         if (opt.target && (opt.target === activeObj || opt.target.isGripHandle)) {
+          if (!activeObj.isGripHandle) lastSelectedOwner = activeObj;
           pendingTextPt = null;
           isDrawing = false;
           return;
         }
-        // Chạm ra vùng trống -> chốt & khóa đối tượng cũ, tiếp tục vẽ hình mới
+        // Chạm ra vùng trống -> xóa trí nhớ, chốt & khóa đối tượng cũ, tiếp tục vẽ hình mới
+        lastSelectedOwner = null;
         setObjectMovementLocked(activeObj, true);
         activeObj.set({ selectable: false, evented: false });
         canvas.discardActiveObject();
