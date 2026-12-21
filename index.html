@@ -456,7 +456,7 @@
     }
 
     function applyGripObjectStyle(obj) {
-      if (obj && obj.type === 'i-text') {
+      if (obj && obj.type === 'text') {
         obj.set({
           hasControls: false,
           hasBorders: true,
@@ -948,7 +948,7 @@
       propsPanel.classList.toggle('hidden', !show);
 
       const isEditableText = activeObj && (
-        activeObj.type === 'i-text' ||
+        activeObj.type === 'text' ||
         activeObj.type === 'textbox' ||
         activeObj.customType === 'dimension' ||
         activeObj.customType === 'callout'
@@ -979,7 +979,7 @@
           state.strokeColor = obj.metaData.color || state.strokeColor;
           if (obj.metaData.strokeWidth) state.strokeWidth = obj.metaData.strokeWidth;
           state.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
-        } else if (obj.type === 'i-text') {
+        } else if (obj.type === 'text') {
           state.strokeColor = obj.fill || state.strokeColor;
           if (obj.fontSize) {
             state.fontSize = obj.fontSize;
@@ -987,7 +987,9 @@
           }
         } else if (obj.stroke) {
           state.strokeColor = obj.stroke;
-          if (obj.fill) state.fillColor = obj.fill;
+          if (obj.fill !== undefined) {
+            state.fillColor = (!obj.fill || obj.fill === 'rgba(0,0,0,0)') ? 'transparent' : obj.fill;
+          }
           if (obj.strokeWidth) {
             state.strokeWidth = obj.strokeWidth;
             state.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
@@ -1030,7 +1032,7 @@
           m.strokeWidth = state.strokeWidth;
           rebuildObjectGroup(obj, buildArrowGroup(m));
         }
-      } else if (obj.type === 'i-text') {
+      } else if (obj.type === 'text') {
         obj.set({
           fill: state.strokeColor,
           fontSize: Math.max(12, Math.round(state.strokeWidth * 6))
@@ -1062,11 +1064,11 @@
       canvas.setActiveObject(newObj);
     }
 
-    // Xử lý khóa di chuyển 2 nhịp: nhịp 1 chọn (khóa), nhả tay ra mới mở khóa
+    // Xử lý khóa di chuyển 2 nhịp: chỉ áp dụng khi đang ở công cụ Chọn
     canvas.on('selection:created', (e) => {
       if (isDraggingGrip) return;
       const obj = e.selected && e.selected[0];
-      if (obj && !obj.isGripHandle) {
+      if (obj && !obj.isGripHandle && state.tool === 'select') {
         lockAllObjectsMovement();
         pendingUnlockObj = obj;
       }
@@ -1075,7 +1077,7 @@
     canvas.on('selection:updated', (e) => {
       if (isDraggingGrip) return;
       const obj = e.selected && e.selected[0];
-      if (obj && !obj.isGripHandle) {
+      if (obj && !obj.isGripHandle && state.tool === 'select') {
         lockAllObjectsMovement();
         pendingUnlockObj = obj;
       }
@@ -1128,7 +1130,7 @@
             saveHistory();
           }
         });
-      } else if (obj.type === 'i-text') {
+      } else if (obj.type === 'text') {
         openTextModal({
           title: 'Sửa văn bản',
           placeholder: 'Nhập nội dung...',
@@ -1492,7 +1494,7 @@
     function buildCalloutGroup(m) {
       const { x1, y1, x2, y2, strokeColor, fillColor, strokeWidth, text } = m;
       const fontSize = m.fontSize || state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale)));
-      const bgFill = fillColor === 'transparent' ? '#fef08a' : fillColor;
+      const bgFill = (!fillColor || fillColor === 'transparent' || fillColor === 'rgba(0,0,0,0)') ? '#fef08a' : fillColor;
       const txtColor = isLightColor(bgFill) ? '#0f172a' : '#ffffff';
 
       const textObj = new fabric.Text(text || 'Ghi chú', {
@@ -1643,8 +1645,6 @@
     function finalizeDrawnObject(obj) {
       applyGripObjectStyle(obj);
 
-      // Mở khóa chọn & kéo di chuyển ngay cho đối tượng vừa vẽ
-      setObjectMovementLocked(obj, false);
       obj.set({ selectable: true, evented: true });
       obj.setCoords();
 
@@ -1659,10 +1659,13 @@
         }
       });
 
+      pendingUnlockObj = null;
+      setObjectMovementLocked(obj, false);
       canvas.setActiveObject(obj);
       canvas.requestRenderAll();
       if (typeof updateGripHandles === 'function') updateGripHandles();
       saveHistory();
+      setObjectMovementLocked(obj, false);
     }
     
     function finishPolygon() {
@@ -1676,7 +1679,7 @@
       const polygon = new fabric.Polygon(pts, {
         stroke: state.strokeColor,
         strokeWidth: state.strokeWidth,
-        fill: state.fillColor === 'transparent' ? 'rgba(0,0,0,0)' : state.fillColor,
+        fill: (!state.fillColor || state.fillColor === 'transparent' || state.fillColor === 'rgba(0,0,0,0)') ? 'rgba(0,0,0,0)' : state.fillColor,
         opacity: state.opacity,
         objectCaching: false,
         hasControls: false,
@@ -1849,7 +1852,7 @@
          defaultValue: '',
          onConfirm: (val) => {
            if (!val) return;
-           const txt = new fabric.IText(val, {
+           const txt = new fabric.Text(val, {
              left: pt.x,
              top: pt.y,
              fontFamily: 'Inter, sans-serif',
