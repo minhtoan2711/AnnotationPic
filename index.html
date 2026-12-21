@@ -359,9 +359,10 @@
       }
     }
 
-    // Cờ kiểm soát vòng lặp kéo Grip & khóa di chuyển 2 nhịp
+    // Cờ kiểm soát vòng lặp kéo Grip, khóa di chuyển 2 nhịp & chặn bật modal khi vừa chốt text
     let isDraggingGrip = false;
     let pendingUnlockObj = null;
+    let skipNextTextTap = false;
 
     fabric.Object.prototype.set({
       cornerColor: '#38bdf8',
@@ -404,6 +405,10 @@
       return canvas.wrapperEl || canvasWrapper.querySelector('.canvas-container');
     }
 
+    function normalizeFillColor(color) {
+      return (!color || color === 'transparent' || color === 'rgba(0,0,0,0)') ? 'transparent' : color;
+    }
+
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -439,7 +444,7 @@
     }
 
     // =========================================================================
-    // KHÓA DI CHUYỂN 2 NHỊP (CHỌN XONG MỚI ĐƯỢC KÉO)
+    // KHÓA DI CHUYỂN 2 NHỊP (ÁP DỤNG KHI DÙNG CÔNG CỤ CHỌN)
     // =========================================================================
     function setObjectMovementLocked(obj, locked) {
       if (!obj || obj.isGripHandle) return;
@@ -455,8 +460,19 @@
       });
     }
 
+    function freezeAllObjects() {
+      lastSelectedOwner = null;
+      pendingUnlockObj = null;
+      canvas.forEachObject(o => {
+        if (!o.isGripHandle) {
+          setObjectMovementLocked(o, true);
+          o.set({ selectable: false, evented: false });
+        }
+      });
+    }
+
     function applyGripObjectStyle(obj) {
-      if (obj && obj.type === 'text') {
+      if (obj && (obj.type === 'text' || obj.type === 'i-text')) {
         obj.set({
           hasControls: false,
           hasBorders: true,
@@ -537,7 +553,7 @@
       });
 
       const noFillBtn = document.getElementById('btn-no-fill');
-      noFillBtn.style.borderColor = state.fillColor === 'transparent' ? '#38bdf8' : '#475569';
+      noFillBtn.style.borderColor = normalizeFillColor(state.fillColor) === 'transparent' ? '#38bdf8' : '#475569';
     }
 
     document.getElementById('btn-no-fill').onclick = () => {
@@ -626,7 +642,6 @@
       clearGripHandles();
 
       canvas.loadFromJSON(state.history[index], () => {
-        // Loại bỏ grip lạc (nếu có) và áp lại kiểu Grip + khóa di chuyển mặc định
         removeAllGripObjectsFromCanvas();
         const isSelect = state.tool === 'select';
         canvas.forEachObject(o => {
@@ -641,6 +656,7 @@
         canvas.discardActiveObject();
         canvas.renderAll();
         state.isRestoring = false;
+        skipNextTextTap = false;
         updateHistoryButtons();
         updateSelectionUI();
       });
@@ -762,7 +778,6 @@
       }
     }
 
-    // Hỗ trợ dán nhanh bằng Ctrl + V trên máy tính (trừ khi đang gõ trong ô nhập chữ)
     window.addEventListener('paste', (e) => {
       const tag = document.activeElement ? document.activeElement.tagName : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -811,7 +826,7 @@
     });
 
     // =========================================================================
-    // CẢM ỨNG 2 NGÓN: PINCH-TO-ZOOM MƯỢT BẰNG CSS TRANSFORM (KHÔNG GIẬT LAG)
+    // CẢM ỨNG 2 NGÓN: PINCH-TO-ZOOM MƯỢT BẰNG CSS TRANSFORM
     // =========================================================================
     function getTouchDistance(t1, t2) {
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
@@ -909,6 +924,7 @@
         clearPolygonDraft();
       }
       state.tool = tool;
+      skipNextTextTap = false;
       document.querySelectorAll('.tool-btn').forEach(btn => {
         const active = btn.dataset.tool === tool;
         btn.classList.toggle('bg-sky-600', active);
@@ -927,6 +943,7 @@
       if (!isSelect) {
         canvas.discardActiveObject();
         lockAllObjectsMovement();
+        skipNextTextTap = false;
       }
       if (tool === 'polygon') {
         updatePolygonBar();
@@ -949,6 +966,7 @@
 
       const isEditableText = activeObj && (
         activeObj.type === 'text' ||
+        activeObj.type === 'i-text' ||
         activeObj.type === 'textbox' ||
         activeObj.customType === 'dimension' ||
         activeObj.customType === 'callout'
@@ -972,14 +990,14 @@
           if (obj.metaData.fontSize) state.fontSize = obj.metaData.fontSize;
         } else if (obj.customType === 'callout' && obj.metaData) {
           state.strokeColor = obj.metaData.strokeColor || state.strokeColor;
-          state.fillColor = obj.metaData.fillColor || state.fillColor;
+          state.fillColor = normalizeFillColor(obj.metaData.fillColor || state.fillColor);
           if (obj.metaData.strokeWidth) state.strokeWidth = obj.metaData.strokeWidth;
           if (obj.metaData.fontSize) state.fontSize = obj.metaData.fontSize;
         } else if (obj.customType === 'arrow' && obj.metaData) {
           state.strokeColor = obj.metaData.color || state.strokeColor;
           if (obj.metaData.strokeWidth) state.strokeWidth = obj.metaData.strokeWidth;
           state.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
-        } else if (obj.type === 'text') {
+        } else if (obj.type === 'text' || obj.type === 'i-text') {
           state.strokeColor = obj.fill || state.strokeColor;
           if (obj.fontSize) {
             state.fontSize = obj.fontSize;
@@ -988,7 +1006,7 @@
         } else if (obj.stroke) {
           state.strokeColor = obj.stroke;
           if (obj.fill !== undefined) {
-            state.fillColor = (!obj.fill || obj.fill === 'transparent') ? 'transparent' : obj.fill;
+            state.fillColor = normalizeFillColor(obj.fill);
           }
           if (obj.strokeWidth) {
             state.strokeWidth = obj.strokeWidth;
@@ -1020,7 +1038,7 @@
         const m = obj.metaData;
         if (m) {
           m.strokeColor = state.strokeColor;
-          m.fillColor = state.fillColor;
+          m.fillColor = normalizeFillColor(state.fillColor);
           m.strokeWidth = state.strokeWidth;
           m.fontSize = Math.max(12, Math.round(state.strokeWidth * 6));
           rebuildObjectGroup(obj, buildCalloutGroup(m));
@@ -1032,7 +1050,7 @@
           m.strokeWidth = state.strokeWidth;
           rebuildObjectGroup(obj, buildArrowGroup(m));
         }
-      } else if (obj.type === 'text') {
+      } else if (obj.type === 'text' || obj.type === 'i-text') {
         obj.set({
           fill: state.strokeColor,
           fontSize: Math.max(12, Math.round(state.strokeWidth * 6))
@@ -1045,7 +1063,7 @@
       } else {
         obj.set({
           stroke: state.strokeColor,
-          fill: state.fillColor === 'transparent' ? 'transparent' : state.fillColor,
+          fill: normalizeFillColor(state.fillColor),
           strokeWidth: state.strokeWidth
         });
       }
@@ -1083,10 +1101,18 @@
       }
       updateSelectionUI();
     });
-    canvas.on('selection:cleared', () => {
+    // Khi bỏ chọn ở công cụ vẽ: đóng băng toàn bộ đối tượng cũ để chỉ sửa được 1 lần sau khi tạo
+    canvas.on('selection:cleared', (e) => {
       if (isDraggingGrip) return;
       pendingUnlockObj = null;
       lockAllObjectsMovement();
+      if (state.tool !== 'select') {
+        freezeAllObjects();
+        clearGripHandles();
+        if (state.tool === 'text' && e && e.e) {
+          skipNextTextTap = true;
+        }
+      }
       updateSelectionUI();
     });
 
@@ -1130,7 +1156,7 @@
             saveHistory();
           }
         });
-      } else if (obj.type === 'text') {
+      } else if (obj.type === 'text' || obj.type === 'i-text') {
         openTextModal({
           title: 'Sửa văn bản',
           placeholder: 'Nhập nội dung...',
@@ -1146,12 +1172,8 @@
     }
     btnEditText.onclick = editSelectedObjectText;
 
-    canvas.on('mouse:dblclick', () => {
-      if (state.tool === 'select') editSelectedObjectText();
-    });
-
     // =========================================================================
-    // HỆ THỐNG GRIP EDITING (ĐÃ GIẢM 1/2 KÍCH THƯỚC & CHỐNG LẶP KHI KÉO)
+    // HỆ THỐNG GRIP EDITING
     // =========================================================================
     let gripHandles = [];
     let gripTarget = null;
@@ -1163,7 +1185,6 @@
 
     function createGripCircle(x, y, fillColor, onDrag) {
       const zoom = canvas.getZoom() || 1;
-      // Giảm 1/2 so với bản trước (từ 11/zoom xuống 5.5/zoom)
       const radius = Math.max(3, 5.5 / zoom);
       const strokeW = Math.max(1, 1.25 / zoom);
       const handle = new fabric.Circle({
@@ -1494,7 +1515,7 @@
     function buildCalloutGroup(m) {
       const { x1, y1, x2, y2, strokeColor, fillColor, strokeWidth, text } = m;
       const fontSize = m.fontSize || state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale)));
-      const bgFill = (!fillColor || fillColor === 'transparent' || fillColor === 'transparent') ? '#fef08a' : fillColor;
+      const bgFill = normalizeFillColor(fillColor) === 'transparent' ? '#fef08a' : fillColor;
       const txtColor = isLightColor(bgFill) ? '#0f172a' : '#ffffff';
 
       const textObj = new fabric.Text(text || 'Ghi chú', {
@@ -1570,7 +1591,7 @@
     }
 
     // =========================================================================
-    // XỬ LÝ VẼ KÉO THẢ & MỞ KHÓA SAU KHI CHỌN XONG
+    // XỬ LÝ VẼ KÉO THẢ & MỞ KHÓA DUY NHẤT 1 LẦN SAU KHI TẠO
     // =========================================================================
     let isDrawing = false;
     let pendingTextPt = null;
@@ -1642,6 +1663,7 @@
       updatePolygonBar();
       canvas.renderAll();
     }
+
     function finalizeDrawnObject(obj) {
       applyGripObjectStyle(obj);
 
@@ -1660,6 +1682,7 @@
       });
 
       pendingUnlockObj = null;
+      lastSelectedOwner = obj;
       setObjectMovementLocked(obj, false);
       canvas.setActiveObject(obj);
       canvas.requestRenderAll();
@@ -1667,7 +1690,7 @@
       saveHistory();
       setObjectMovementLocked(obj, false);
     }
-    
+
     function finishPolygon() {
       if (polyPoints.length < 3) {
         showToast('Cần ít nhất 3 đỉnh để tạo đa giác!');
@@ -1679,7 +1702,7 @@
       const polygon = new fabric.Polygon(pts, {
         stroke: state.strokeColor,
         strokeWidth: state.strokeWidth,
-        fill: (!state.fillColor || state.fillColor === 'transparent' || state.fillColor === 'transparent') ? 'transparent' : state.fillColor,
+        fill: normalizeFillColor(state.fillColor),
         opacity: state.opacity,
         objectCaching: false,
         hasControls: false,
@@ -1725,20 +1748,19 @@
       if (opt.e && opt.e.touches && opt.e.touches.length >= 2) return;
       const activeObj = canvas.getActiveObject();
       if (activeObj) {
-        // Chạm trúng đối tượng đang chọn hoặc nút Grip -> nhớ lại đối tượng cha, không vẽ mới
         if (opt.target && (opt.target === activeObj || opt.target.isGripHandle)) {
           if (!activeObj.isGripHandle) lastSelectedOwner = activeObj;
           pendingTextPt = null;
           isDrawing = false;
           return;
         }
-        // Chạm ra vùng trống -> xóa trí nhớ, chốt & khóa đối tượng cũ, tiếp tục vẽ hình mới
-        lastSelectedOwner = null;
-        setObjectMovementLocked(activeObj, true);
-        activeObj.set({ selectable: false, evented: false });
+        freezeAllObjects();
         canvas.discardActiveObject();
         if (typeof clearGripHandles === 'function') clearGripHandles();
         canvas.requestRenderAll();
+        if (state.tool === 'text') {
+          skipNextTextTap = true;
+        }
       }
       const p = canvas.getPointer(opt.e);
 
@@ -1762,6 +1784,11 @@
 
       if (state.tool === 'text') {
         isDrawing = false;
+        if (skipNextTextTap) {
+          skipNextTextTap = false;
+          pendingTextPt = null;
+          return;
+        }
         pendingTextPt = { x: p.x, y: p.y };
         return;
       }
@@ -1781,7 +1808,7 @@
           left: p.x, top: p.y, width: 1, height: 1,
           stroke: state.strokeColor,
           strokeWidth: state.strokeWidth,
-          fill: state.fillColor === 'transparent' ? 'transparent' : state.fillColor,
+          fill: normalizeFillColor(state.fillColor),
           opacity: state.opacity,
           selectable: false, evented: false
         });
@@ -1791,7 +1818,7 @@
           left: p.x, top: p.y, rx: 1, ry: 1,
           stroke: state.strokeColor,
           strokeWidth: state.strokeWidth,
-          fill: state.fillColor === 'transparent' ? 'transparent' : state.fillColor,
+          fill: normalizeFillColor(state.fillColor),
           opacity: state.opacity,
           selectable: false, evented: false
         });
@@ -1843,32 +1870,33 @@
       }
 
       if (state.tool === 'text' && pendingTextPt) {
-     const pt = pendingTextPt;
-     pendingTextPt = null;
-     if (!isPinching && Date.now() >= pinchCooldownUntil) {
-       openTextModal({
-         title: 'Thêm văn bản',
-         placeholder: 'Nhập chữ hiển thị trên ảnh...',
-         defaultValue: '',
-         onConfirm: (val) => {
-           if (!val) return;
-           const txt = new fabric.Text(val, {
-             left: pt.x,
-             top: pt.y,
-             fontFamily: 'Inter, sans-serif',
-             fontSize: state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale))),
-             fontWeight: 'bold',
-             fill: state.strokeColor,
-             opacity: state.opacity,
-             originX: 'center',
-             originY: 'center'
-           });
-           finalizeDrawnObject(txt);
-         }
-       });
-     }
-     return;
-   }
+        const pt = pendingTextPt;
+        pendingTextPt = null;
+        if (!isPinching && Date.now() >= pinchCooldownUntil) {
+          openTextModal({
+            title: 'Thêm văn bản',
+            placeholder: 'Nhập chữ hiển thị trên ảnh...',
+            defaultValue: '',
+            onConfirm: (val) => {
+              if (!val) return;
+              const txt = new fabric.Text(val, {
+                left: pt.x,
+                top: pt.y,
+                fontFamily: 'Inter, sans-serif',
+                fontSize: state.fontSize || Math.max(14, Math.round(15 / Math.max(0.05, state.baseScale))),
+                fontWeight: 'bold',
+                fill: state.strokeColor,
+                opacity: state.opacity,
+                originX: 'center',
+                originY: 'center'
+              });
+              finalizeDrawnObject(txt);
+            }
+          });
+        }
+        return;
+      }
+
       if (isPinching || !isDrawing || !tempShape || !startPt) return;
       isDrawing = false;
       const p = canvas.getPointer(opt.e);
@@ -1920,7 +1948,7 @@
             const callout = buildCalloutGroup({
               ...coords,
               strokeColor: state.strokeColor,
-              fillColor: state.fillColor,
+              fillColor: normalizeFillColor(state.fillColor),
               strokeWidth: state.strokeWidth,
               text: val || 'Ghi chú'
             });
