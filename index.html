@@ -152,8 +152,9 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           Chụp ảnh bằng camera
         </button>
-        <button id="empty-btn-blank" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-medium text-sm border border-slate-700 transition">
-          Dùng nền trắng thử nghiệm
+        <button id="empty-btn-blank" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-medium text-sm border border-slate-700 flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          Dán từ clipboard
         </button>
       </div>
     </div>
@@ -729,29 +730,61 @@
       e.target.value = '';
     }
 
-    function createBlankCanvas() {
-      const off = document.createElement('canvas');
-      off.width = 1080;
-      off.height = 1440;
-      const ctx = off.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, off.width, off.height);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < off.width; x += 60) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, off.height); ctx.stroke();
-      }
-      for (let y = 0; y < off.height; y += 60) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(off.width, y); ctx.stroke();
-      }
-      loadImageDataURL(off.toDataURL('image/png'));
+    function loadImageBlob(blob) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (ev.target && ev.target.result) {
+          loadImageDataURL(ev.target.result);
+        }
+      };
+      reader.onerror = () => showToast('Không thể đọc ảnh từ clipboard!');
+      reader.readAsDataURL(blob);
     }
+
+    async function pasteImageFromClipboard() {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        showToast('Trình duyệt không hỗ trợ đọc clipboard. Hãy nhấn Ctrl + V!');
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imageType = item.types.find(t => t.startsWith('image/'));
+          if (imageType) {
+            const blob = await item.getType(imageType);
+            loadImageBlob(blob);
+            return;
+          }
+        }
+        showToast('Clipboard chưa có ảnh. Hãy copy ảnh trước rồi thử lại!');
+      } catch (err) {
+        showToast('Chưa được cấp quyền clipboard. Hãy nhấn Ctrl + V để dán!');
+      }
+    }
+
+    // Hỗ trợ dán nhanh bằng Ctrl + V trên máy tính (trừ khi đang gõ trong ô nhập chữ)
+    window.addEventListener('paste', (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            loadImageBlob(blob);
+            return;
+          }
+        }
+      }
+    });
 
     document.getElementById('btn-open').onclick = () => document.getElementById('file-input').click();
     document.getElementById('btn-camera').onclick = () => document.getElementById('camera-input').click();
     document.getElementById('empty-btn-open').onclick = () => document.getElementById('file-input').click();
     document.getElementById('empty-btn-camera').onclick = () => document.getElementById('camera-input').click();
-    document.getElementById('empty-btn-blank').onclick = createBlankCanvas;
+    document.getElementById('empty-btn-blank').onclick = pasteImageFromClipboard;
     document.getElementById('file-input').onchange = handleFileSelect;
     document.getElementById('camera-input').onchange = handleFileSelect;
 
