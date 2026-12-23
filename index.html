@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ghi chú ảnh (Photo Annotate) V1.1</title>
+  <title>AnnotationPic V1.2</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -100,43 +100,56 @@
 
   <!-- ==================== TOP BAR ==================== -->
   <header class="shrink-0 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-2 py-2 flex items-center justify-between gap-1 z-30">
-    <div class="flex items-center gap-1">
-      <button id="btn-open" class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium transition" title="Chọn ảnh từ máy">
-        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-        <span class="hidden sm:inline">Chọn ảnh</span>
+    <!-- Menu File gộp Open / Camera / Paste / Save -->
+    <div class="relative shrink-0">
+      <button id="btn-file-menu" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-semibold shadow-lg shadow-sky-900/30 transition" title="File menu">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+        <span>File</span>
+        <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
-      <button id="btn-camera" class="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-medium transition" title="Chụp ảnh mới">
-        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        <span class="hidden sm:inline">Chụp ảnh</span>
-      </button>
+
+      <div id="file-dropdown" class="hidden absolute left-0 top-full mt-1.5 w-44 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl py-1.5 z-50">
+        <button id="menu-open" class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-100 hover:bg-slate-800 flex items-center gap-2.5 transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>Open</span>
+        </button>
+        <button id="menu-camera" class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-100 hover:bg-slate-800 flex items-center gap-2.5 transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Camera</span>
+        </button>
+        <button id="menu-paste" class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-100 hover:bg-slate-800 flex items-center gap-2.5 transition">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <span>Paste</span>
+        </button>
+        <div class="my-1 border-t border-slate-800"></div>
+        <button id="menu-save" class="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-sky-300 hover:bg-slate-800 flex items-center gap-2.5 transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>Save</span>
+        </button>
+      </div>
     </div>
 
     <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-      <button id="btn-undo" disabled class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 active:scale-95 transition" title="Hoàn tác">
+      <button id="btn-undo" disabled class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 active:scale-95 transition" title="Undo">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/></svg>
       </button>
-      <button id="btn-redo" disabled class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 active:scale-95 transition" title="Làm lại">
+      <button id="btn-redo" disabled class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 active:scale-95 transition" title="Redo">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"/></svg>
       </button>
-      <button id="btn-delete" disabled class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600/80 disabled:opacity-35 active:scale-95 text-rose-400 hover:text-white transition" title="Xóa đối tượng đang chọn">
+      <button id="btn-delete" disabled class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600/80 disabled:opacity-35 active:scale-95 text-rose-400 hover:text-white transition" title="Delete">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
       </button>
       <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
-      <button id="btn-zoom-out" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 transition" title="Thu nhỏ">
+      <button id="btn-zoom-out" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 transition" title="Zoom out">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14zM8 11h6"/></svg>
       </button>
-      <button id="btn-zoom-fit" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-semibold transition min-w-[44px]" title="Vừa màn hình">
+      <button id="btn-zoom-fit" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-semibold transition min-w-[40px]" title="Fit screen">
         Fit
       </button>
-      <button id="btn-zoom-in" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 transition" title="Phóng to">
+      <button id="btn-zoom-in" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 transition" title="Zoom in">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14zM11 8v6M8 11h6"/></svg>
       </button>
     </div>
-
-    <button id="btn-export" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-semibold shadow-lg shadow-sky-900/40 transition shrink-0" title="Lưu ảnh độ phân giải gốc">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-      <span>Lưu ảnh</span>
-    </button>
   </header>
 
   <!-- ==================== VÙNG LÀM VIỆC CANVAS ==================== -->
@@ -146,24 +159,24 @@
         <svg class="w-8 h-8 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
       </div>
       <div class="flex items-center gap-2 mb-1">
-        <h1 class="text-xl font-bold text-white">Ghi chú ảnh nhanh</h1>
-        <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[10px] font-semibold">V1.1</span>
+        <h1 class="text-xl font-bold text-white">AnnotationPic</h1>
+        <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[10px] font-semibold">V1.2</span>
       </div>
       <p class="text-sm text-slate-400 max-w-xs mb-6">
-        Vẽ mũi tên kích thước, ghi chú, văn bản, đánh số và hình dạng đổ màu trực tiếp trên ảnh giống Foxit Editor.
+        Ghi chú kích thước, đánh số, chú thích và đánh dấu nhanh trên ảnh hiện trường.
       </p>
       <div class="flex flex-col w-full max-w-xs gap-3">
         <button id="empty-btn-open" class="w-full py-3.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-900/40 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          Chọn ảnh từ thư viện
+          Open
         </button>
         <button id="empty-btn-camera" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/40 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          Chụp ảnh bằng camera
+          Camera
         </button>
         <button id="empty-btn-blank" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-medium text-sm border border-slate-700 flex items-center justify-center gap-2 transition">
           <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-          Dán từ clipboard
+          Paste
         </button>
       </div>
     </div>
@@ -173,30 +186,30 @@
     </div>
 
     <div id="status-badge" class="hidden absolute top-2 left-2 z-10 px-2.5 py-1 rounded-full bg-slate-900/85 backdrop-blur border border-slate-700/80 text-[11px] font-medium text-slate-300 pointer-events-none">
-      V1.1 • 100%
+      V1.2 • 100%
     </div>
 
     <div id="polygon-bar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-slate-900/95 backdrop-blur border border-sky-500/60 px-2.5 py-1.5 rounded-full shadow-2xl">
-      <span id="polygon-count" class="text-[11px] font-semibold text-sky-400 px-1.5 whitespace-nowrap">0 đỉnh</span>
+      <span id="polygon-count" class="text-[11px] font-semibold text-sky-400 px-1.5 whitespace-nowrap">0 pts</span>
       <button id="poly-btn-undo" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-medium text-slate-200 whitespace-nowrap transition">
-        Xóa điểm cuối
+        Undo pt
       </button>
       <button id="poly-btn-finish" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-[11px] font-semibold text-white whitespace-nowrap transition">
-        Hoàn tất
+        Done
       </button>
       <button id="poly-btn-cancel" class="px-2.5 py-1.5 rounded-full bg-rose-600/90 hover:bg-rose-500 active:scale-95 text-[11px] font-medium text-white whitespace-nowrap transition">
-        Hủy
+        Cancel
       </button>
     </div>
 
-    <!-- Thanh nổi công cụ Đánh số thứ tự -->
+    <!-- Thanh nổi công cụ No. -->
     <div id="number-bar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-slate-900/95 backdrop-blur border border-amber-500/60 px-2.5 py-1.5 rounded-full shadow-2xl">
-      <span id="number-next-label" class="text-[11px] font-semibold text-amber-400 px-1.5 whitespace-nowrap">Số tiếp: 1</span>
+      <span id="number-next-label" class="text-[11px] font-semibold text-amber-400 px-1.5 whitespace-nowrap">Next: 1</span>
       <button id="num-btn-dec" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-medium text-slate-200 whitespace-nowrap transition">
         -1
       </button>
       <button id="num-btn-reset" class="px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-500 active:scale-95 text-[11px] font-semibold text-white whitespace-nowrap transition">
-        Đặt lại 1
+        Reset 1
       </button>
     </div>
   </main>
@@ -205,34 +218,34 @@
   <section id="properties-panel" class="hidden shrink-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-3 py-2.5 z-20 space-y-2">
     <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
       <div class="flex items-center gap-1.5 shrink-0">
-        <span class="text-[11px] text-slate-400 font-medium w-10">Viền:</span>
+        <span class="text-[11px] text-slate-400 font-medium w-10">Stroke:</span>
         <div id="stroke-swatches" class="flex items-center gap-1.5"></div>
-        <label class="relative w-6 h-6 rounded-full border border-slate-500 overflow-hidden cursor-pointer shrink-0 flex items-center justify-center bg-gradient-to-tr from-pink-500 via-yellow-400 to-cyan-400" title="Màu tùy chỉnh">
+        <label class="relative w-6 h-6 rounded-full border border-slate-500 overflow-hidden cursor-pointer shrink-0 flex items-center justify-center bg-gradient-to-tr from-pink-500 via-yellow-400 to-cyan-400" title="Custom color">
           <input id="stroke-picker" type="color" value="#ef4444" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
         </label>
       </div>
       <button id="btn-edit-text" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs active:scale-95 transition">
-        Sửa nội dung
+        Edit text
       </button>
     </div>
 
     <div id="fill-row" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-      <span class="text-[11px] text-slate-400 font-medium w-10 shrink-0">Nền:</span>
-      <button id="btn-no-fill" class="w-6 h-6 rounded-full border-2 border-slate-500 transparent-swatch shrink-0 transition" title="Không tô màu (trong suốt)"></button>
+      <span class="text-[11px] text-slate-400 font-medium w-10 shrink-0">Fill:</span>
+      <button id="btn-no-fill" class="w-6 h-6 rounded-full border-2 border-slate-500 transparent-swatch shrink-0 transition" title="No fill (transparent)"></button>
       <div id="fill-swatches" class="flex items-center gap-1.5"></div>
-      <label class="relative w-6 h-6 rounded-full border border-slate-500 overflow-hidden cursor-pointer shrink-0 flex items-center justify-center bg-gradient-to-tr from-pink-500 via-yellow-400 to-cyan-400" title="Màu nền tùy chỉnh">
+      <label class="relative w-6 h-6 rounded-full border border-slate-500 overflow-hidden cursor-pointer shrink-0 flex items-center justify-center bg-gradient-to-tr from-pink-500 via-yellow-400 to-cyan-400" title="Custom fill">
         <input id="fill-picker" type="color" value="#facc15" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
       </label>
     </div>
 
     <div class="grid grid-cols-2 gap-3 pt-0.5">
       <div class="flex items-center gap-2">
-        <span class="text-[11px] text-slate-400 whitespace-nowrap">Nét/Cỡ:</span>
+        <span class="text-[11px] text-slate-400 whitespace-nowrap">Size:</span>
         <input id="size-slider" type="range" min="50" max="200" step="10" value="100" class="flex-1 min-w-0" />
         <span id="size-value" class="text-[11px] font-semibold text-slate-200 w-9 text-right">100%</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="text-[11px] text-slate-400 whitespace-nowrap">Độ mờ:</span>
+        <span class="text-[11px] text-slate-400 whitespace-nowrap">Opacity:</span>
         <input id="opacity-slider" type="range" min="0.1" max="1" step="0.05" value="1" class="flex-1 min-w-0" />
         <span id="opacity-value" class="text-[11px] font-semibold text-slate-200 w-9 text-right">100%</span>
       </div>
@@ -242,76 +255,90 @@
   <!-- ==================== BOTTOM TOOLBAR ==================== -->
   <nav class="shrink-0 bg-slate-900 border-t border-slate-800 px-2 py-2 z-30 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:justify-center">
-      <button data-tool="select" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-sky-600 text-white transition active:scale-95" title="Chọn / Quét chọn nhiều đối tượng">
+      <button data-tool="select" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-sky-600 text-white transition active:scale-95" title="Select object">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Chọn</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Select</span>
       </button>
 
-      <button data-tool="pan" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Kéo di chuyển ảnh (bàn tay)">
+      <button data-tool="erase" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Tap to erase">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l5 5c.6.6.6 1.5 0 2.1L11 20M6 11l7 7"/>
         </svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Bàn tay</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Erase</span>
       </button>
 
-      <button data-tool="dimension" class="tool-btn flex flex-col items-center justify-center min-w-[68px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="dimension" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Dimension">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M20 6v12M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Kích thước</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Dim</span>
       </button>
 
-      <button data-tool="number" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Chạm liên tục để đánh số thứ tự">
+      <button data-tool="number" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Number stamp">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9"/>
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 9.5l1.5-1.5v8M10 16h4"/>
         </svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Đánh số</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">No.</span>
       </button>
 
-      <button data-tool="callout" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="callout" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Callout note">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l4-4h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Ghi chú</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Note</span>
       </button>
 
-      <button data-tool="text" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="text" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Text">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5h16v2M9 20h6M12 5v15"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Văn bản</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Text</span>
       </button>
 
-      <button data-tool="arrow" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="arrow" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Arrow">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 19L19 5M19 5h-7M19 5v7"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Mũi tên</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Arrow</span>
       </button>
 
-      <button data-tool="line" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="line" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Line">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20L20 4"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Đường thẳng</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Line</span>
       </button>
 
-      <button data-tool="rect" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="rect" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Rectangle">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Chữ nhật</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Rect</span>
       </button>
 
-      <button data-tool="ellipse" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="ellipse" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Ellipse">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Tròn/Elip</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Elip</span>
       </button>
 
-      <button data-tool="polygon" class="tool-btn flex flex-col items-center justify-center min-w-[64px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95">
+      <button data-tool="polygon" class="tool-btn flex flex-col items-center justify-center min-w-[54px] py-1.5 px-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-95" title="Polygon">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 3 21 9 18 20 6 20 3 9"/></svg>
-        <span class="text-[10px] font-medium whitespace-nowrap">Đa giác</span>
+        <span class="text-[10px] font-medium whitespace-nowrap">Poly</span>
       </button>
     </div>
   </nav>
 
-  <!-- ==================== MODAL NHẬP TEXT / KÍCH THƯỚC / GHI CHÚ ==================== -->
+  <!-- ==================== MODAL NHẬP TEXT / DIM / NOTE ==================== -->
   <div id="text-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center p-4 pt-8 sm:pt-16">
     <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl">
-      <h3 id="modal-title" class="text-sm font-semibold text-white mb-2">Nhập nội dung</h3>
+      <h3 id="modal-title" class="text-sm font-semibold text-white mb-2">Enter text</h3>
       <textarea id="modal-input" rows="2" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none p-3 text-sm text-white placeholder-slate-500" placeholder="Ví dụ: 1200 mm, 2.5 m..."></textarea>
       <div class="flex justify-end gap-2 mt-3">
-        <button id="modal-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Hủy</button>
-        <button id="modal-ok" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">Xác nhận</button>
+        <button id="modal-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Cancel</button>
+        <button id="modal-ok" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CẢNH BÁO CHƯA LƯU ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-amber-500/50 rounded-2xl p-4 shadow-2xl">
+      <h3 class="text-base font-semibold text-amber-400 mb-1">Chưa lưu ảnh!</h3>
+      <p id="confirm-message" class="text-xs text-slate-300 mb-4 leading-relaxed">
+        Ảnh hiện tại có thay đổi chưa lưu. Bạn có muốn tiếp tục không?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">Hủy</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">Tiếp tục</button>
       </div>
     </div>
   </div>
@@ -319,15 +346,15 @@
   <!-- ==================== MODAL XUẤT ẢNH ==================== -->
   <div id="export-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl">
-      <h3 class="text-base font-semibold text-white mb-1">Xuất ảnh độ phân giải gốc</h3>
-      <p id="export-info" class="text-xs text-slate-400 mb-4">Kích thước: 0 x 0 px</p>
+      <h3 class="text-base font-semibold text-white mb-1">Save Image</h3>
+      <p id="export-info" class="text-xs text-slate-400 mb-4">Size: 0 x 0 px</p>
       <div class="flex gap-2 mb-4">
-        <button data-format="png" class="format-btn flex-1 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-semibold border border-sky-500">PNG (Nét nhất)</button>
-        <button data-format="jpeg" class="format-btn flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-700">JPG (Nhẹ hơn)</button>
+        <button data-format="png" class="format-btn flex-1 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-semibold border border-sky-500">PNG (Sharp)</button>
+        <button data-format="jpeg" class="format-btn flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-700">JPG (Small)</button>
       </div>
       <div class="flex justify-end gap-2">
-        <button id="export-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Đóng</button>
-        <button id="export-confirm" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Tải về máy</button>
+        <button id="export-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Close</button>
+        <button id="export-confirm" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Download</button>
       </div>
     </div>
   </div>
@@ -337,29 +364,29 @@
 
   <script>
     // =========================================================================
-    // CẤU HÌNH & TRẠNG THÁI ỨNG DỤNG (V1.1)
+    // CẤU HÌNH & TRẠNG THÁI ỨNG DỤNG (V1.2)
     // =========================================================================
-    const APP_VERSION = 'V1.1';
+    const APP_VERSION = 'V1.2';
 
     const PRESET_COLORS = [
-      { hex: '#ef4444', name: 'Đỏ' },
-      { hex: '#facc15', name: 'Vàng' },
-      { hex: '#3b82f6', name: 'Xanh dương' },
-      { hex: '#22c55e', name: 'Xanh lá' },
-      { hex: '#ffffff', name: 'Trắng' },
-      { hex: '#000000', name: 'Đen' }
+      { hex: '#ef4444', name: 'Red' },
+      { hex: '#facc15', name: 'Yellow' },
+      { hex: '#3b82f6', name: 'Blue' },
+      { hex: '#22c55e', name: 'Green' },
+      { hex: '#ffffff', name: 'White' },
+      { hex: '#000000', name: 'Black' }
     ];
 
     // Quy chuẩn khổ A4 (297mm): tại mức 100%, chiều cao chữ ~3.5mm quy đổi theo cạnh dài ảnh
     const A4_LONG_EDGE_MM = 297;
     const A4_BASE_TEXT_MM = 3.5;
 
-    const EXTRA_PROPS = ['customType', 'metaData', 'isGripHandle'];
+    const EXTRA_PROPS = ['customType', 'metaData', 'isGripHandle', 'sizePercent'];
 
-    // Bộ thông số mặc định riêng lẻ cho từng công cụ vẽ (không ảnh hưởng lẫn nhau, không bị công cụ Chọn ghi đè)
+    // Bộ thông số mặc định riêng lẻ cho từng công cụ vẽ
     const TOOL_DEFAULTS = {
       dimension: { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
-      number:    { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
+      number:    { strokeColor: '#ef4444', fillColor: '#ffffff',     sizePercent: 100, opacity: 1 },
       callout:   { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
       text:      { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
       arrow:     { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
@@ -371,7 +398,6 @@
 
     const state = {
       tool: 'select',
-      // Các giá trị đang hiển thị trên thanh Properties (tách khỏi TOOL_DEFAULTS khi ở công cụ select)
       strokeColor: '#ef4444',
       fillColor: 'transparent',
       sizePercent: 100,
@@ -382,6 +408,7 @@
       fontSize: 23,
       nextNumber: 1,
       hasImage: false,
+      isDirty: false,
       origWidth: 0,
       origHeight: 0,
       baseScale: 1,
@@ -392,11 +419,12 @@
       isRestoring: false
     };
 
-    // Trạng thái thao tác cảm ứng 2 ngón & kéo bàn tay (Pan)
+    // Trạng thái zoom / pan (2 ngón trên điện thoại, Space/chuột giữa + con lăn trên PC)
     let panX = 0;
     let panY = 0;
     let isPinching = false;
     let isPanning = false;
+    let isSpacePressed = false;
     let panStartClient = { x: 0, y: 0 };
     let panStartOffset = { x: 0, y: 0 };
     let pinchCooldownUntil = 0;
@@ -406,13 +434,6 @@
     let pinchContentPt = { x: 0, y: 0 };
     let pinchLastFocus = { x: 0, y: 0 };
 
-    // Trạng thái chọn cộng dồn / bỏ chọn khi chạm trong công cụ Chọn
-    let selectPointerDown = null;
-    let selectDownTarget = null;
-    let selectDownWasInSelection = false;
-    let selectDidDrag = false;
-    let isTogglingSelection = false;
-
     function setContainerTransform(tx, ty, scale = 1) {
       const el = getCanvasContainerEl();
       if (el) {
@@ -420,8 +441,9 @@
       }
     }
 
-    // Cờ kiểm soát vòng lặp kéo Grip & chặn bật modal khi vừa chốt text
+    // Cờ kiểm soát vòng lặp kéo Grip, khóa di chuyển 2 nhịp & chặn bật modal khi vừa chốt text
     let isDraggingGrip = false;
+    let pendingUnlockObj = null;
     let skipNextTextTap = false;
 
     fabric.Object.prototype.set({
@@ -437,7 +459,7 @@
 
     const canvas = new fabric.Canvas('c', {
       preserveObjectStacking: true,
-      selection: true,
+      selection: false,
       stopContextMenu: true,
       fireRightClick: false
     });
@@ -462,6 +484,8 @@
     const polygonCount = document.getElementById('polygon-count');
     const numberBar = document.getElementById('number-bar');
     const numberNextLabel = document.getElementById('number-next-label');
+    const btnFileMenu = document.getElementById('btn-file-menu');
+    const fileDropdown = document.getElementById('file-dropdown');
 
     function getCanvasContainerEl() {
       return canvas.wrapperEl || canvasWrapper.querySelector('.canvas-container');
@@ -505,13 +529,65 @@
       };
     }
 
+    function confirmDiscardIfDirty(onProceed) {
+      if (!state.hasImage || !state.isDirty) {
+        onProceed();
+        return;
+      }
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      const close = () => {
+        modal.classList.add('hidden');
+        document.getElementById('confirm-ok').onclick = null;
+        document.getElementById('confirm-cancel').onclick = null;
+      };
+      document.getElementById('confirm-ok').onclick = () => {
+        close();
+        onProceed();
+      };
+      document.getElementById('confirm-cancel').onclick = close;
+    }
+
     // =========================================================================
-    // QUẢN LÝ THÔNG SỐ RIÊNG CHO TỪNG CÔNG CỤ & QUY ĐỔI CHUẨN A4 (50% - 200%)
+    // QUẢN LÝ FILE DROPDOWN
+    // =========================================================================
+    function closeFileDropdown() {
+      fileDropdown.classList.add('hidden');
+    }
+    btnFileMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileDropdown.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!fileDropdown.contains(e.target) && e.target !== btnFileMenu) {
+        closeFileDropdown();
+      }
+    });
+
+    document.getElementById('menu-open').onclick = () => {
+      closeFileDropdown();
+      confirmDiscardIfDirty(() => document.getElementById('file-input').click());
+    };
+    document.getElementById('menu-camera').onclick = () => {
+      closeFileDropdown();
+      confirmDiscardIfDirty(() => document.getElementById('camera-input').click());
+    };
+    document.getElementById('menu-paste').onclick = () => {
+      closeFileDropdown();
+      confirmDiscardIfDirty(() => pasteImageFromClipboard());
+    };
+    document.getElementById('menu-save').onclick = () => {
+      closeFileDropdown();
+      openExportModal();
+    };
+
+    // =========================================================================
+    // QUY ĐỔI NÉT / CỠ CHUẨN A4 (50% - 200%, BƯỚC 10%, HẠ SÀN FONT ĐỂ ĐẠT ĐÚNG 50%)
     // =========================================================================
     function computeA4BaseMetrics(w, h) {
       const maxDim = Math.max(w || 1920, h || 1080);
-      state.baseFontSize = Math.max(12, Math.round(maxDim * (A4_BASE_TEXT_MM / A4_LONG_EDGE_MM)));
-      state.baseStrokeWidth = Math.max(1.5, +(state.baseFontSize / 6).toFixed(1));
+      state.baseFontSize = Math.max(10, Math.round(maxDim * (A4_BASE_TEXT_MM / A4_LONG_EDGE_MM)));
+      state.baseStrokeWidth = Math.max(1.2, +(state.baseFontSize / 6).toFixed(1));
       applySizePercent(state.sizePercent);
     }
 
@@ -519,8 +595,8 @@
       const clamped = Math.min(200, Math.max(50, Math.round(pct / 10) * 10));
       state.sizePercent = clamped;
       const ratio = clamped / 100;
-      state.fontSize = Math.max(10, Math.round(state.baseFontSize * ratio));
-      state.strokeWidth = Math.max(0.8, +(state.baseStrokeWidth * ratio).toFixed(1));
+      state.fontSize = Math.max(4, Math.round(state.baseFontSize * ratio));
+      state.strokeWidth = Math.max(0.5, +(state.baseStrokeWidth * ratio).toFixed(1));
       sizeSlider.value = clamped;
       sizeValue.textContent = `${clamped}%`;
     }
@@ -559,12 +635,12 @@
     }
 
     // =========================================================================
-    // QUẢN LÝ BỘ ĐẾM SỐ THỨ TỰ
+    // QUẢN LÝ BỘ ĐẾM SỐ THỨ TỰ (No.)
     // =========================================================================
     function updateNumberBar() {
       const show = state.tool === 'number' && state.hasImage;
       numberBar.classList.toggle('hidden', !show);
-      numberNextLabel.textContent = `Số tiếp: ${state.nextNumber}`;
+      numberNextLabel.textContent = `Next: ${state.nextNumber}`;
     }
 
     function recalcNextNumberFromCanvas() {
@@ -588,11 +664,11 @@
     document.getElementById('num-btn-reset').onclick = () => {
       state.nextNumber = 1;
       updateNumberBar();
-      showToast('Đã đặt lại số thứ tự về 1');
+      showToast('Reset No. to 1');
     };
 
     // =========================================================================
-    // KHÓA DI CHUYỂN & ĐÓNG BĂNG ĐỐI TƯỢNG SAU KHI TẠO
+    // KHÓA DI CHUYỂN 2 NHỊP & ĐÓNG BĂNG ĐỐI TƯỢNG SAU KHI TẠO
     // =========================================================================
     function setObjectMovementLocked(obj, locked) {
       if (!obj || obj.isGripHandle) return;
@@ -602,8 +678,15 @@
       });
     }
 
+    function lockAllObjectsMovement() {
+      canvas.forEachObject(o => {
+        if (!o.isGripHandle) setObjectMovementLocked(o, true);
+      });
+    }
+
     function freezeAllObjects() {
       lastSelectedOwner = null;
+      pendingUnlockObj = null;
       canvas.forEachObject(o => {
         if (!o.isGripHandle) {
           setObjectMovementLocked(o, true);
@@ -640,7 +723,7 @@
     }
 
     // =========================================================================
-    // BẢNG MÀU & THANH TRƯỢT NÉT/CỠ
+    // BẢNG MÀU & THANH TRƯỢT SIZE / OPACITY
     // =========================================================================
     function renderSwatches() {
       const strokeWrap = document.getElementById('stroke-swatches');
@@ -713,7 +796,7 @@
     };
 
     // =========================================================================
-    // LỊCH SỬ UNDO / REDO (LỌC SẠCH GRIP & ÁP LẠI STYLE SAU KHI TẢI)
+    // LỊCH SỬ UNDO / REDO (LỌC SẠCH GRIP & CẬP NHẬT TRẠNG THÁI CHƯA LƯU)
     // =========================================================================
     function removeAllGripObjectsFromCanvas() {
       const strayGrips = canvas.getObjects().filter(o => o.isGripHandle);
@@ -721,8 +804,10 @@
       gripHandles = [];
     }
 
-    function saveHistory() {
+    function saveHistory(markDirty = true) {
       if (state.isRestoring || !state.hasImage) return;
+      if (markDirty) state.isDirty = true;
+
       const hadActive = canvas.getActiveObject();
       const tempTarget = gripTarget;
 
@@ -735,18 +820,14 @@
       }
       const json = JSON.stringify(raw);
 
-      const keepObj = (hadActive && !hadActive.isGripHandle && hadActive.type !== 'activeSelection')
-        ? hadActive
-        : (tempTarget || lastSelectedOwner);
-      if (keepObj && state.tool !== 'pan' && state.tool !== 'number' && canvas.getObjects().includes(keepObj)) {
+      const keepObj = (hadActive && !hadActive.isGripHandle) ? hadActive : (tempTarget || lastSelectedOwner);
+      if (keepObj && state.tool !== 'erase' && state.tool !== 'number' && canvas.getObjects().includes(keepObj)) {
         canvas.setActiveObject(keepObj);
         gripHandles.forEach(g => {
           canvas.add(g);
           canvas.bringToFront(g);
         });
         gripTarget = tempTarget || keepObj;
-      } else if (hadActive && hadActive.type === 'activeSelection') {
-        canvas.setActiveObject(hadActive);
       }
 
       if (state.historyIndex < state.history.length - 1) {
@@ -759,6 +840,7 @@
         state.historyIndex++;
       }
       updateHistoryButtons();
+      updateStatusBadge();
     }
 
     function updateHistoryButtons() {
@@ -777,7 +859,7 @@
         const isSelect = state.tool === 'select';
         canvas.forEachObject(o => {
           applyGripObjectStyle(o);
-          setObjectMovementLocked(o, !isSelect);
+          setObjectMovementLocked(o, true);
           o.selectable = isSelect;
           o.evented = isSelect;
           if (o.customType && o.metaData) {
@@ -788,8 +870,10 @@
         canvas.renderAll();
         state.isRestoring = false;
         skipNextTextTap = false;
+        state.isDirty = index > 0;
         recalcNextNumberFromCanvas();
         updateHistoryButtons();
+        updateStatusBadge();
         updateSelectionUI();
       });
     }
@@ -816,7 +900,8 @@
     function updateStatusBadge() {
       if (!state.hasImage) return;
       const pct = Math.round(state.zoomFactor * 100);
-      statusBadge.textContent = `${APP_VERSION} • ${pct}% • ${state.origWidth}×${state.origHeight}px`;
+      const dirtyMark = state.isDirty ? ' • *' : '';
+      statusBadge.textContent = `${APP_VERSION} • ${pct}% • ${state.origWidth}×${state.origHeight}px${dirtyMark}`;
     }
 
     function applyZoom() {
@@ -854,6 +939,7 @@
         canvas.clear();
         clearGripHandles();
         state.hasImage = true;
+        state.isDirty = false;
         state.origWidth = img.width;
         state.origHeight = img.height;
         state.nextNumber = 1;
@@ -870,8 +956,8 @@
 
           state.history = [];
           state.historyIndex = -1;
-          saveHistory();
-          showToast(`${APP_VERSION} • Ảnh ${img.width}×${img.height}px • Cỡ 100% (${state.baseFontSize}px)`);
+          saveHistory(false);
+          showToast(`${APP_VERSION} • ${img.width}×${img.height}px • 100% (${state.baseFontSize}px)`);
         }, { originX: 'left', originY: 'top', selectable: false, evented: false });
       }, { crossOrigin: 'anonymous' });
     }
@@ -916,9 +1002,9 @@
             return;
           }
         }
-        showToast('Clipboard chưa có ảnh. Hãy copy ảnh trước rồi thử lại!');
+        showToast('Clipboard chưa có ảnh!');
       } catch (err) {
-        showToast('Chưa được cấp quyền clipboard. Hãy nhấn Ctrl + V để dán!');
+        showToast('Chưa được cấp quyền clipboard. Hãy nhấn Ctrl + V!');
       }
     }
 
@@ -932,15 +1018,13 @@
           const blob = item.getAsFile();
           if (blob) {
             e.preventDefault();
-            loadImageBlob(blob);
+            confirmDiscardIfDirty(() => loadImageBlob(blob));
             return;
           }
         }
       }
     });
 
-    document.getElementById('btn-open').onclick = () => document.getElementById('file-input').click();
-    document.getElementById('btn-camera').onclick = () => document.getElementById('camera-input').click();
     document.getElementById('empty-btn-open').onclick = () => document.getElementById('file-input').click();
     document.getElementById('empty-btn-camera').onclick = () => document.getElementById('camera-input').click();
     document.getElementById('empty-btn-blank').onclick = pasteImageFromClipboard;
@@ -959,7 +1043,7 @@
     };
     document.getElementById('btn-zoom-fit').onclick = fitCanvasToScreen;
 
-    // Thu phóng bằng con lăn chuột trên máy tính (neo đúng vị trí con trỏ)
+    // Thu phóng bằng con lăn chuột trên máy tính
     canvasWrapper.addEventListener('wheel', (e) => {
       if (!state.hasImage) return;
       e.preventDefault();
@@ -969,6 +1053,44 @@
       const zoomFactorStep = e.deltaY < 0 ? 1.15 : (1 / 1.15);
       zoomAtPoint(state.zoomFactor * zoomFactorStep, focusX, focusY);
     }, { passive: false });
+
+    // Giữ Space hoặc chuột giữa để Pan trên máy tính (không tốn nút trên mobile)
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space' && !isSpacePressed) {
+        isSpacePressed = true;
+        canvasWrapper.classList.add('pan-cursor');
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        isSpacePressed = false;
+        isPanning = false;
+        canvasWrapper.classList.remove('pan-cursor');
+      }
+    });
+
+    canvasWrapper.addEventListener('mousedown', (e) => {
+      if (!state.hasImage) return;
+      if (e.button === 1 || (e.button === 0 && isSpacePressed)) {
+        e.preventDefault();
+        e.stopPropagation();
+        isPanning = true;
+        panStartClient = { x: e.clientX, y: e.clientY };
+        panStartOffset = { x: panX, y: panY };
+      }
+    }, { capture: true });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      panX = panStartOffset.x + (e.clientX - panStartClient.x);
+      panY = panStartOffset.y + (e.clientY - panStartClient.y);
+      setContainerTransform(panX, panY, 1);
+    });
+    window.addEventListener('mouseup', () => {
+      if (isPanning) isPanning = false;
+    });
 
     window.addEventListener('resize', () => {
       const tag = document.activeElement ? document.activeElement.tagName : '';
@@ -981,37 +1103,7 @@
     });
 
     // =========================================================================
-    // KÉO DI CHUYỂN ẢNH BẰNG CÔNG CỤ BÀN TAY (CHUỘT & 1 NGÓN)
-    // =========================================================================
-    function startPan(clientX, clientY) {
-      isPanning = true;
-      panStartClient = { x: clientX, y: clientY };
-      panStartOffset = { x: panX, y: panY };
-    }
-    function movePan(clientX, clientY) {
-      if (!isPanning) return;
-      panX = panStartOffset.x + (clientX - panStartClient.x);
-      panY = panStartOffset.y + (clientY - panStartClient.y);
-      setContainerTransform(panX, panY, 1);
-    }
-    function endPan() {
-      isPanning = false;
-    }
-
-    canvasWrapper.addEventListener('mousedown', (e) => {
-      if (!state.hasImage || state.tool !== 'pan' || e.button !== 0) return;
-      e.preventDefault();
-      startPan(e.clientX, e.clientY);
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (isPanning) movePan(e.clientX, e.clientY);
-    });
-    window.addEventListener('mouseup', () => {
-      if (isPanning) endPan();
-    });
-
-    // =========================================================================
-    // CẢM ỨNG 2 NGÓN: PINCH-TO-ZOOM MƯỢT BẰNG CSS TRANSFORM
+    // CẢM ỨNG 2 NGÓN: PINCH-TO-ZOOM & PAN MƯỢT BẰNG CSS TRANSFORM
     // =========================================================================
     function getTouchDistance(t1, t2) {
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
@@ -1041,7 +1133,6 @@
       if (e.touches.length >= 2) {
         e.preventDefault();
         isPinching = true;
-        endPan();
         cancelActiveDrawing();
         const t1 = e.touches[0];
         const t2 = e.touches[1];
@@ -1058,9 +1149,6 @@
           x: focusX - panX,
           y: focusY - panY
         };
-      } else if (state.tool === 'pan' && e.touches.length === 1) {
-        e.preventDefault();
-        startPan(e.touches[0].clientX, e.touches[0].clientY);
       }
     }, { passive: false, capture: true });
 
@@ -1085,11 +1173,7 @@
         const tx = focusX - pinchContentPt.x * cssScale;
         const ty = focusY - pinchContentPt.y * cssScale;
         setContainerTransform(tx, ty, cssScale);
-        statusBadge.textContent = `${APP_VERSION} • ${Math.round(pinchPendingZoom * 100)}% • ${state.origWidth}×${state.origHeight}px`;
-      } else if (isPanning && state.tool === 'pan' && e.touches.length === 1) {
-        e.preventDefault();
-        e.stopPropagation();
-        movePan(e.touches[0].clientX, e.touches[0].clientY);
+        statusBadge.textContent = `${APP_VERSION} • ${Math.round(pinchPendingZoom * 100)}% • ${state.origWidth}×${state.origHeight}px${state.isDirty ? ' • *' : ''}`;
       }
     }, { passive: false, capture: true });
 
@@ -1106,8 +1190,6 @@
         panY = pinchLastFocus.y - pinchContentPt.y * zoomRatio;
         state.zoomFactor = targetZoom;
         applyZoom();
-      } else if (isPanning && e.touches.length === 0) {
-        endPan();
       }
     }, { passive: true, capture: true });
 
@@ -1120,7 +1202,6 @@
       }
       state.tool = tool;
       skipNextTextTap = false;
-      endPan();
 
       document.querySelectorAll('.tool-btn').forEach(btn => {
         const active = btn.dataset.tool === tool;
@@ -1131,15 +1212,11 @@
       });
 
       const isSelect = tool === 'select';
-      const isPan = tool === 'pan';
-      canvas.selection = isSelect;
-      canvasWrapper.classList.toggle('pan-cursor', isPan);
-
       canvas.forEachObject(o => {
         if (!o.isGripHandle) {
           o.selectable = isSelect;
           o.evented = isSelect;
-          setObjectMovementLocked(o, !isSelect);
+          setObjectMovementLocked(o, true);
         }
       });
 
@@ -1155,18 +1232,13 @@
 
       if (tool === 'polygon') {
         updatePolygonBar();
-        showToast('Chạm từng điểm để vẽ đa giác (≥ 3 đỉnh) • 2 ngón để zoom');
       } else {
         polygonBar.classList.add('hidden');
       }
       if (tool === 'number') {
         updateNumberBar();
-        showToast('Chạm liên tục lên ảnh để đánh số thứ tự');
       } else {
         numberBar.classList.add('hidden');
-      }
-      if (tool === 'pan') {
-        showToast('Kéo 1 ngón hoặc chuột trái để di chuyển ảnh');
       }
       canvas.renderAll();
       updatePropsPanelVisibility();
@@ -1178,11 +1250,10 @@
 
     function updatePropsPanelVisibility() {
       const activeObj = canvas.getActiveObject();
-      const show = (state.tool !== 'select' && state.tool !== 'pan') || Boolean(activeObj);
+      const show = (state.tool !== 'select' && state.tool !== 'erase') || Boolean(activeObj);
       propsPanel.classList.toggle('hidden', !show);
 
-      const isSingle = activeObj && activeObj.type !== 'activeSelection' && !activeObj.isGripHandle;
-      const isEditableText = isSingle && (
+      const isEditableText = activeObj && !activeObj.isGripHandle && (
         activeObj.type === 'text' ||
         activeObj.type === 'i-text' ||
         activeObj.type === 'textbox' ||
@@ -1196,42 +1267,51 @@
     function updateSelectionUI() {
       if (isDraggingGrip) return;
       const obj = canvas.getActiveObject();
-      const actives = canvas.getActiveObjects().filter(o => !o.isGripHandle);
-      btnDelete.disabled = actives.length === 0;
+      btnDelete.disabled = !obj || Boolean(obj.isGripHandle);
 
-      if (obj && !obj.isGripHandle && obj.type !== 'activeSelection') {
+      if (obj && !obj.isGripHandle) {
         if (typeof obj.opacity === 'number') {
           state.opacity = obj.opacity;
           opacitySlider.value = obj.opacity;
           opacityValue.textContent = Math.round(obj.opacity * 100) + '%';
         }
+        const savedPct = (obj.metaData && typeof obj.metaData.sizePercent === 'number')
+          ? obj.metaData.sizePercent
+          : (typeof obj.sizePercent === 'number' ? obj.sizePercent : null);
+
         if (obj.customType === 'dimension' && obj.metaData) {
           state.strokeColor = obj.metaData.color || state.strokeColor;
-          if (obj.metaData.fontSize) syncSliderFromFontSize(obj.metaData.fontSize);
+          if (savedPct !== null) applySizePercent(savedPct);
+          else if (obj.metaData.fontSize) syncSliderFromFontSize(obj.metaData.fontSize);
           else if (obj.metaData.strokeWidth) syncSliderFromStrokeWidth(obj.metaData.strokeWidth);
         } else if (obj.customType === 'callout' && obj.metaData) {
           state.strokeColor = obj.metaData.strokeColor || state.strokeColor;
           state.fillColor = normalizeFillColor(obj.metaData.fillColor || state.fillColor);
-          if (obj.metaData.fontSize) syncSliderFromFontSize(obj.metaData.fontSize);
+          if (savedPct !== null) applySizePercent(savedPct);
+          else if (obj.metaData.fontSize) syncSliderFromFontSize(obj.metaData.fontSize);
           else if (obj.metaData.strokeWidth) syncSliderFromStrokeWidth(obj.metaData.strokeWidth);
         } else if (obj.customType === 'number' && obj.metaData) {
           state.strokeColor = obj.metaData.strokeColor || state.strokeColor;
           state.fillColor = normalizeFillColor(obj.metaData.fillColor);
-          if (obj.metaData.fontSize) syncSliderFromFontSize(obj.metaData.fontSize);
+          if (savedPct !== null) applySizePercent(savedPct);
+          else if (obj.metaData.fontSize) syncSliderFromFontSize(obj.metaData.fontSize);
           else if (obj.metaData.strokeWidth) syncSliderFromStrokeWidth(obj.metaData.strokeWidth);
         } else if (obj.customType === 'arrow' && obj.metaData) {
           state.strokeColor = obj.metaData.color || state.strokeColor;
-          if (obj.metaData.strokeWidth) syncSliderFromStrokeWidth(obj.metaData.strokeWidth);
+          if (savedPct !== null) applySizePercent(savedPct);
+          else if (obj.metaData.strokeWidth) syncSliderFromStrokeWidth(obj.metaData.strokeWidth);
         } else if (obj.type === 'text' || obj.type === 'i-text') {
           state.strokeColor = obj.fill || state.strokeColor;
           state.fillColor = normalizeFillColor(obj.backgroundColor);
-          if (obj.fontSize) syncSliderFromFontSize(obj.fontSize);
+          if (savedPct !== null) applySizePercent(savedPct);
+          else if (obj.fontSize) syncSliderFromFontSize(obj.fontSize);
         } else if (obj.stroke) {
           state.strokeColor = obj.stroke;
           if (obj.fill !== undefined) {
             state.fillColor = normalizeFillColor(obj.fill);
           }
-          if (obj.strokeWidth) syncSliderFromStrokeWidth(obj.strokeWidth);
+          if (savedPct !== null) applySizePercent(savedPct);
+          else if (obj.strokeWidth) syncSliderFromStrokeWidth(obj.strokeWidth);
         }
         renderSwatches();
       }
@@ -1239,9 +1319,11 @@
       updatePropsPanelVisibility();
     }
 
-    function applyPropsToSingleObject(obj) {
-      if (!obj || obj.isGripHandle) return obj;
+    function applyPropsToSelection() {
+      const obj = canvas.getActiveObject();
+      if (!obj || obj.isGripHandle) return;
       obj.set('opacity', state.opacity);
+      obj.sizePercent = state.sizePercent;
 
       if (obj.customType === 'dimension') {
         const m = obj.metaData;
@@ -1249,7 +1331,8 @@
           m.color = state.strokeColor;
           m.strokeWidth = state.strokeWidth;
           m.fontSize = state.fontSize;
-          return rebuildObjectGroup(obj, buildDimensionGroup(m));
+          m.sizePercent = state.sizePercent;
+          rebuildObjectGroup(obj, buildDimensionGroup(m));
         }
       } else if (obj.customType === 'callout') {
         const m = obj.metaData;
@@ -1258,7 +1341,8 @@
           m.fillColor = normalizeFillColor(state.fillColor);
           m.strokeWidth = state.strokeWidth;
           m.fontSize = state.fontSize;
-          return rebuildObjectGroup(obj, buildCalloutGroup(m));
+          m.sizePercent = state.sizePercent;
+          rebuildObjectGroup(obj, buildCalloutGroup(m));
         }
       } else if (obj.customType === 'number') {
         const m = obj.metaData;
@@ -1270,14 +1354,16 @@
           m.fillColor = normalizeFillColor(state.fillColor);
           m.strokeWidth = state.strokeWidth;
           m.fontSize = state.fontSize;
-          return rebuildObjectGroup(obj, buildNumberGroup(m));
+          m.sizePercent = state.sizePercent;
+          rebuildObjectGroup(obj, buildNumberGroup(m));
         }
       } else if (obj.customType === 'arrow') {
         const m = obj.metaData;
         if (m) {
           m.color = state.strokeColor;
           m.strokeWidth = state.strokeWidth;
-          return rebuildObjectGroup(obj, buildArrowGroup(m));
+          m.sizePercent = state.sizePercent;
+          rebuildObjectGroup(obj, buildArrowGroup(m));
         }
       } else if (obj.type === 'text' || obj.type === 'i-text') {
         const bg = normalizeFillColor(state.fillColor);
@@ -1298,22 +1384,6 @@
           strokeWidth: state.strokeWidth
         });
       }
-      return obj;
-    }
-
-    function applyPropsToSelection() {
-      const obj = canvas.getActiveObject();
-      if (!obj || obj.isGripHandle) return;
-      if (obj.type === 'activeSelection') {
-        const items = obj.getObjects().filter(o => !o.isGripHandle);
-        items.forEach(item => {
-          item.set('opacity', state.opacity);
-        });
-        canvas.renderAll();
-        saveHistory();
-        return;
-      }
-      applyPropsToSingleObject(obj);
       updateGripHandles();
       canvas.renderAll();
       saveHistory();
@@ -1321,6 +1391,7 @@
 
     function rebuildObjectGroup(oldObj, newObj) {
       newObj.set({ opacity: oldObj.opacity });
+      newObj.sizePercent = oldObj.sizePercent;
       applyGripObjectStyle(newObj);
       setObjectMovementLocked(newObj, oldObj.lockMovementX);
       const idx = canvas.getObjects().indexOf(oldObj);
@@ -1330,17 +1401,30 @@
       return newObj;
     }
 
-    canvas.on('selection:created', () => {
-      if (isDraggingGrip || isTogglingSelection) return;
+    // Khóa di chuyển 2 nhịp: chỉ áp dụng khi đang ở công cụ Select
+    canvas.on('selection:created', (e) => {
+      if (isDraggingGrip) return;
+      const obj = e.selected && e.selected[0];
+      if (obj && !obj.isGripHandle && state.tool === 'select') {
+        lockAllObjectsMovement();
+        pendingUnlockObj = obj;
+      }
       updateSelectionUI();
     });
-    canvas.on('selection:updated', () => {
-      if (isDraggingGrip || isTogglingSelection) return;
+    canvas.on('selection:updated', (e) => {
+      if (isDraggingGrip) return;
+      const obj = e.selected && e.selected[0];
+      if (obj && !obj.isGripHandle && state.tool === 'select') {
+        lockAllObjectsMovement();
+        pendingUnlockObj = obj;
+      }
       updateSelectionUI();
     });
     // Khi bỏ chọn ở công cụ vẽ: đóng băng toàn bộ đối tượng cũ để chỉ sửa được 1 lần sau khi tạo
     canvas.on('selection:cleared', (e) => {
-      if (isDraggingGrip || isTogglingSelection) return;
+      if (isDraggingGrip) return;
+      pendingUnlockObj = null;
+      lockAllObjectsMovement();
       if (state.tool !== 'select') {
         freezeAllObjects();
         clearGripHandles();
@@ -1365,10 +1449,10 @@
 
     function editSelectedObjectText() {
       const obj = canvas.getActiveObject();
-      if (!obj || obj.isGripHandle || obj.type === 'activeSelection') return;
+      if (!obj || obj.isGripHandle) return;
       if (obj.customType === 'dimension' && obj.metaData) {
         openTextModal({
-          title: 'Sửa số đo kích thước',
+          title: 'Edit Dim',
           placeholder: 'Ví dụ: 1200 mm, 2.5 m...',
           defaultValue: obj.metaData.label,
           onConfirm: (val) => {
@@ -1381,12 +1465,12 @@
         });
       } else if (obj.customType === 'callout' && obj.metaData) {
         openTextModal({
-          title: 'Sửa nội dung ghi chú',
+          title: 'Edit Note',
           placeholder: 'Nhập ghi chú...',
           defaultValue: obj.metaData.text,
           onConfirm: (val) => {
             if (val === null) return;
-            obj.metaData.text = val || 'Ghi chú';
+            obj.metaData.text = val || 'Note';
             rebuildObjectGroup(obj, buildCalloutGroup(obj.metaData));
             canvas.renderAll();
             saveHistory();
@@ -1394,7 +1478,7 @@
         });
       } else if (obj.customType === 'number' && obj.metaData) {
         openTextModal({
-          title: 'Sửa số thứ tự / ký hiệu',
+          title: 'Edit No.',
           placeholder: 'Ví dụ: 1, 2A, 3...',
           defaultValue: obj.metaData.label,
           onConfirm: (val) => {
@@ -1410,12 +1494,12 @@
         });
       } else if (obj.type === 'text' || obj.type === 'i-text') {
         openTextModal({
-          title: 'Sửa văn bản',
+          title: 'Edit Text',
           placeholder: 'Nhập nội dung...',
           defaultValue: obj.text,
           onConfirm: (val) => {
             if (val === null) return;
-            obj.set('text', val || 'Văn bản');
+            obj.set('text', val || 'Text');
             canvas.renderAll();
             saveHistory();
           }
@@ -1425,7 +1509,7 @@
     btnEditText.onclick = editSelectedObjectText;
 
     // =========================================================================
-    // HỆ THỐNG GRIP EDITING (chỉ hiện khi chọn 1 đối tượng duy nhất)
+    // HỆ THỐNG GRIP EDITING
     // =========================================================================
     let gripHandles = [];
     let gripTarget = null;
@@ -1468,7 +1552,7 @@
       handle.on('mouseup', () => {
         isDraggingGrip = false;
         const owner = gripTarget || lastSelectedOwner;
-        if (owner && state.tool !== 'pan' && canvas.getObjects().includes(owner)) {
+        if (owner && state.tool !== 'erase' && canvas.getObjects().includes(owner)) {
           lastSelectedOwner = owner;
           setObjectMovementLocked(owner, false);
           canvas.setActiveObject(owner);
@@ -1485,7 +1569,7 @@
       const active = canvas.getActiveObject();
       if (active && active.isGripHandle) return;
       clearGripHandles();
-      if (!active || active.type === 'activeSelection' || state.tool === 'pan') return;
+      if (!active || state.tool === 'erase') return;
 
       gripTarget = active;
       const type = active.customType || active.type;
@@ -1519,6 +1603,7 @@
           if (!prev) return;
           const newObj = type === 'arrow' ? buildArrowGroup(m) : buildDimensionGroup(m);
           newObj.set({ opacity: prev.opacity });
+          newObj.sizePercent = prev.sizePercent;
           applyGripObjectStyle(newObj);
           setObjectMovementLocked(newObj, false);
           const idx = canvas.getObjects().indexOf(prev);
@@ -1545,6 +1630,7 @@
           if (!prev) return;
           const newObj = buildCalloutGroup(m);
           newObj.set({ opacity: prev.opacity });
+          newObj.sizePercent = prev.sizePercent;
           applyGripObjectStyle(newObj);
           setObjectMovementLocked(newObj, false);
           const idx = canvas.getObjects().indexOf(prev);
@@ -1594,61 +1680,38 @@
     }
 
     canvas.on('object:moving', (e) => {
-      if (state.tool === 'select') {
-        selectDidDrag = true;
-      }
       if (e.target && !e.target.isGripHandle) {
         clearGripHandles();
       }
     });
-
     canvas.on('object:modified', (e) => {
       if (isDraggingGrip) return;
-      if (!e.target || e.target.isGripHandle) return;
-      if (e.target.type === 'activeSelection') {
-        e.target.getObjects().forEach(o => {
-          if (o.customType && o.metaData) {
-            const c = o.getCenterPoint();
-            if (o.customType === 'number') {
-              o.metaData.x = c.x;
-              o.metaData.y = c.y;
-            } else if (o._lastCenter) {
-              const dx = c.x - o._lastCenter.x;
-              const dy = c.y - o._lastCenter.y;
-              o.metaData.x1 += dx; o.metaData.y1 += dy;
-              o.metaData.x2 += dx; o.metaData.y2 += dy;
-            }
-            o._lastCenter = c;
-          }
-        });
-        saveHistory();
-        return;
-      }
-      if (e.target.customType && e.target.metaData) {
-        const m = e.target.metaData;
-        if (e.target.customType === 'number') {
-          const c = e.target.getCenterPoint();
-          m.x = c.x;
-          m.y = c.y;
-        } else {
-          const prevCenter = e.target._lastCenter || null;
-          if (prevCenter) {
+      if (e.target && !e.target.isGripHandle) {
+        if (e.target.customType && e.target.metaData) {
+          const m = e.target.metaData;
+          if (e.target.customType === 'number') {
             const c = e.target.getCenterPoint();
-            const dx = c.x - prevCenter.x;
-            const dy = c.y - prevCenter.y;
-            m.x1 += dx; m.y1 += dy;
-            m.x2 += dx; m.y2 += dy;
+            m.x = c.x;
+            m.y = c.y;
+          } else {
+            const prevCenter = e.target._lastCenter || null;
+            if (prevCenter) {
+              const c = e.target.getCenterPoint();
+              const dx = c.x - prevCenter.x;
+              const dy = c.y - prevCenter.y;
+              m.x1 += dx; m.y1 += dy;
+              m.x2 += dx; m.y2 += dy;
+            }
           }
+          e.target._lastCenter = e.target.getCenterPoint();
         }
-        e.target._lastCenter = e.target.getCenterPoint();
+        updateGripHandles();
+        saveHistory();
       }
-      updateGripHandles();
-      saveHistory();
     });
 
     // =========================================================================
-    // HÀM DỰNG HÌNH VECTOR: MŨI TÊN, KÍCH THƯỚC, GHI CHÚ CALLOUT, ĐÁNH SỐ
-    // (Đầu mũi tên tỷ lệ thuận với độ dày nét/cỡ, bỏ sàn cứng 10px/12px)
+    // HÀM DỰNG HÌNH VECTOR: ARROW, DIM, NOTE, NO.
     // =========================================================================
     function buildArrowGroup(m) {
       const { x1, y1, x2, y2, color, strokeWidth } = m;
@@ -1677,6 +1740,7 @@
       const group = new fabric.Group([line, head], {
         customType: 'arrow',
         metaData: { ...m },
+        sizePercent: m.sizePercent,
         hasControls: false,
         hasBorders: false
       });
@@ -1768,10 +1832,10 @@
         width: textObj.width + padX * 2,
         height: textObj.height + padY * 2,
         fill: color === '#ffffff' ? '#0f172a' : color,
-        rx: Math.max(4, fontSize * 0.25),
-        ry: Math.max(4, fontSize * 0.25),
+        rx: Math.max(3, fontSize * 0.25),
+        ry: Math.max(3, fontSize * 0.25),
         stroke: '#0f172a',
-        strokeWidth: Math.max(0.8, strokeWidth * 0.35),
+        strokeWidth: Math.max(0.6, strokeWidth * 0.35),
         originX: 'center',
         originY: 'center'
       });
@@ -1786,6 +1850,7 @@
       const group = new fabric.Group([mainLine, tick1, tick2, arrowStart, arrowEnd, labelGroup], {
         customType: 'dimension',
         metaData: { ...m, fontSize },
+        sizePercent: m.sizePercent,
         hasControls: false,
         hasBorders: false
       });
@@ -1799,7 +1864,7 @@
       const bgFill = normalizeFillColor(fillColor) === 'transparent' ? '#fef08a' : fillColor;
       const txtColor = isLightColor(bgFill) ? '#0f172a' : '#ffffff';
 
-      const textObj = new fabric.Text(text || 'Ghi chú', {
+      const textObj = new fabric.Text(text || 'Note', {
         fontFamily: 'Inter, sans-serif',
         fontSize: fontSize,
         fontWeight: '600',
@@ -1819,8 +1884,8 @@
         fill: bgFill,
         stroke: strokeColor,
         strokeWidth: strokeWidth,
-        rx: Math.max(4, fontSize * 0.3),
-        ry: Math.max(4, fontSize * 0.3),
+        rx: Math.max(3, fontSize * 0.3),
+        ry: Math.max(3, fontSize * 0.3),
         originX: 'center',
         originY: 'center'
       });
@@ -1856,6 +1921,7 @@
       const group = new fabric.Group([line, head, boxGroup], {
         customType: 'callout',
         metaData: { ...m, fontSize },
+        sizePercent: m.sizePercent,
         hasControls: false,
         hasBorders: false
       });
@@ -1869,7 +1935,8 @@
       const sw = strokeWidth || state.strokeWidth;
       const bg = normalizeFillColor(fillColor);
       const labelStr = String(label || '1');
-      const txtColor = bg === 'transparent'
+      // Nền trong suốt hoặc nền trắng thì chữ theo màu viền (mặc định nền trắng chữ đỏ)
+      const txtColor = (bg === 'transparent' || bg.toLowerCase() === '#ffffff')
         ? strokeColor
         : (isLightColor(bg) ? '#0f172a' : '#ffffff');
 
@@ -1900,7 +1967,8 @@
         originX: 'center',
         originY: 'center',
         customType: 'number',
-        metaData: { x, y, label: labelStr, strokeColor, fillColor: bg, strokeWidth: sw, fontSize: fs },
+        metaData: { x, y, label: labelStr, strokeColor, fillColor: bg, strokeWidth: sw, fontSize: fs, sizePercent: m.sizePercent },
+        sizePercent: m.sizePercent,
         hasControls: false,
         hasBorders: true,
         lockScalingX: true,
@@ -1922,7 +1990,7 @@
     }
 
     // =========================================================================
-    // XỬ LÝ VẼ KÉO THẢ & CHỌN CỘNG DỒN / BỎ CHỌN TỪNG ĐỐI TƯỢNG
+    // XỬ LÝ VẼ KÉO THẢ & MỞ KHÓA 1 LẦN SAU KHI TẠO
     // =========================================================================
     let isDrawing = false;
     let pendingTextPt = null;
@@ -1936,7 +2004,7 @@
     function updatePolygonBar() {
       const show = state.tool === 'polygon' && state.hasImage;
       polygonBar.classList.toggle('hidden', !show);
-      polygonCount.textContent = `${polyPoints.length} đỉnh`;
+      polygonCount.textContent = `${polyPoints.length} pts`;
     }
 
     function clearPolygonDraft() {
@@ -1996,6 +2064,7 @@
     }
 
     function finalizeDrawnObject(obj) {
+      obj.sizePercent = state.sizePercent;
       applyGripObjectStyle(obj);
 
       obj.set({ selectable: true, evented: true });
@@ -2011,6 +2080,7 @@
         }
       });
 
+      pendingUnlockObj = null;
       lastSelectedOwner = obj;
       setObjectMovementLocked(obj, false);
       canvas.setActiveObject(obj);
@@ -2022,7 +2092,7 @@
 
     function finishPolygon() {
       if (polyPoints.length < 3) {
-        showToast('Cần ít nhất 3 đỉnh để tạo đa giác!');
+        showToast('Need at least 3 points!');
         return;
       }
       const pts = polyPoints.map(p => ({ x: p.x, y: p.y }));
@@ -2033,12 +2103,12 @@
         strokeWidth: state.strokeWidth,
         fill: normalizeFillColor(state.fillColor),
         opacity: state.opacity,
+        sizePercent: state.sizePercent,
         objectCaching: false,
         hasControls: false,
         hasBorders: false
       });
       finalizeDrawnObject(polygon);
-      showToast('Đã tạo đa giác!');
     }
 
     document.getElementById('poly-btn-undo').onclick = () => {
@@ -2052,43 +2122,33 @@
       setTool('select');
     };
 
-    function getHitObjectAtPointer(e) {
-      const p = canvas.getPointer(e, false);
-      const pad = 10 / (canvas.getZoom() || 1);
-      const objs = canvas.getObjects().slice().reverse();
-      return objs.find(o => {
-        if (o.isGripHandle || !o.visible) return false;
-        o.setCoords();
-        const b = o.getBoundingRect(true, true);
-        return p.x >= b.left - pad && p.x <= b.left + b.width + pad &&
-               p.y >= b.top - pad && p.y <= b.top + b.height + pad;
-      }) || null;
-    }
-
     canvas.on('mouse:down', (opt) => {
-      if (!state.hasImage || state.tool === 'pan' || isPinching || Date.now() < pinchCooldownUntil) return;
+      if (!state.hasImage || state.tool === 'select' || isPinching || isPanning || isSpacePressed || Date.now() < pinchCooldownUntil) return;
+      if (opt.e && opt.e.button === 1) return;
       if (opt.e && opt.e.touches && opt.e.touches.length >= 2) return;
 
-      // Chế độ CHỌN: ghi nhận đối tượng chạm để xử lý cộng dồn / bỏ chọn khi nhả tay
-      if (state.tool === 'select') {
-        if (opt.target && opt.target.isGripHandle) {
-          selectPointerDown = null;
-          selectDownTarget = null;
-          return;
+      if (state.tool === 'erase') {
+        canvas.discardActiveObject();
+        const p = canvas.getPointer(opt.e, false);
+        const pad = 12 / (canvas.getZoom() || 1);
+        const objs = canvas.getObjects().slice().reverse();
+        const hit = objs.find(o => {
+          if (o.isGripHandle || !o.visible) return false;
+          o.setCoords();
+          const b = o.getBoundingRect(true, true);
+          return p.x >= b.left - pad && p.x <= b.left + b.width + pad &&
+                 p.y >= b.top - pad && p.y <= b.top + b.height + pad;
+        });
+        if (hit) {
+          canvas.remove(hit);
+          canvas.requestRenderAll();
+          recalcNextNumberFromCanvas();
+          saveHistory();
+          showToast('Deleted');
         }
-        const pt = canvas.getPointer(opt.e, true);
-        selectPointerDown = pt;
-        selectDidDrag = false;
-        const currentActives = canvas.getActiveObjects().filter(o => !o.isGripHandle);
-        const hit = (opt.target && !opt.target.isGripHandle && opt.target.type !== 'activeSelection')
-          ? opt.target
-          : getHitObjectAtPointer(opt.e);
-        selectDownTarget = hit;
-        selectDownWasInSelection = Boolean(hit && currentActives.includes(hit));
         return;
       }
 
-      // Chế độ Đánh số thứ tự: chạm phát nào chốt ngay phát đó để bấm liên tục 1, 2, 3...
       if (state.tool === 'number') {
         const p = canvas.getPointer(opt.e);
         const numObj = buildNumberGroup({
@@ -2098,7 +2158,8 @@
           strokeColor: state.strokeColor,
           fillColor: normalizeFillColor(state.fillColor),
           strokeWidth: state.strokeWidth,
-          fontSize: state.fontSize
+          fontSize: state.fontSize,
+          sizePercent: state.sizePercent
         });
         numObj.set({
           opacity: state.opacity,
@@ -2179,6 +2240,7 @@
           strokeWidth: state.strokeWidth,
           fill: normalizeFillColor(state.fillColor),
           opacity: state.opacity,
+          sizePercent: state.sizePercent,
           selectable: false, evented: false
         });
         canvas.add(tempShape);
@@ -2189,6 +2251,7 @@
           strokeWidth: state.strokeWidth,
           fill: normalizeFillColor(state.fillColor),
           opacity: state.opacity,
+          sizePercent: state.sizePercent,
           selectable: false, evented: false
         });
         canvas.add(tempShape);
@@ -2196,13 +2259,7 @@
     });
 
     canvas.on('mouse:move', (opt) => {
-      if (state.tool === 'select' && selectPointerDown) {
-        const pt = canvas.getPointer(opt.e, true);
-        if (Math.hypot(pt.x - selectPointerDown.x, pt.y - selectPointerDown.y) > 6) {
-          selectDidDrag = true;
-        }
-      }
-      if (isPinching || !isDrawing || !tempShape || !startPt) return;
+      if (isPinching || isPanning || !isDrawing || !tempShape || !startPt) return;
       const p = canvas.getPointer(opt.e);
 
       if (state.tool === 'line' || state.tool === 'arrow' || state.tool === 'dimension' || state.tool === 'callout') {
@@ -2226,8 +2283,6 @@
     });
 
     canvas.on('mouse:up', (opt) => {
-      if (state.tool === 'pan') return;
-
       if (state.tool === 'select') {
         if (isDraggingGrip) {
           isDraggingGrip = false;
@@ -2236,39 +2291,12 @@
             gripHandles.forEach(g => canvas.bringToFront(g));
             canvas.renderAll();
           }
-          selectPointerDown = null;
-          selectDownTarget = null;
           return;
         }
-
-        // Chạm ngắn vào đối tượng (không kéo): cộng dồn vào vùng chọn, hoặc bỏ chọn nếu đã nằm trong vùng chọn
-        if (selectPointerDown && !selectDidDrag && selectDownTarget) {
-          const hit = selectDownTarget;
-          const prevActives = canvas.getActiveObjects().filter(o => !o.isGripHandle);
-          let nextActives;
-          if (selectDownWasInSelection) {
-            nextActives = prevActives.filter(o => o !== hit);
-          } else {
-            nextActives = prevActives.includes(hit) ? prevActives : [...prevActives, hit];
-          }
-
-          isTogglingSelection = true;
-          clearGripHandles();
-          canvas.discardActiveObject();
-          if (nextActives.length === 1) {
-            canvas.setActiveObject(nextActives[0]);
-          } else if (nextActives.length > 1) {
-            const sel = new fabric.ActiveSelection(nextActives, { canvas: canvas });
-            canvas.setActiveObject(sel);
-          }
-          canvas.requestRenderAll();
-          isTogglingSelection = false;
-          updateSelectionUI();
+        if (pendingUnlockObj) {
+          setObjectMovementLocked(pendingUnlockObj, false);
+          pendingUnlockObj = null;
         }
-        selectPointerDown = null;
-        selectDownTarget = null;
-        selectDownWasInSelection = false;
-        selectDidDrag = false;
         return;
       }
 
@@ -2277,7 +2305,7 @@
         pendingTextPt = null;
         if (!isPinching && Date.now() >= pinchCooldownUntil) {
           openTextModal({
-            title: 'Thêm văn bản',
+            title: 'Add Text',
             placeholder: 'Nhập chữ hiển thị trên ảnh...',
             defaultValue: '',
             onConfirm: (val) => {
@@ -2292,6 +2320,7 @@
                 fill: state.strokeColor,
                 backgroundColor: bg === 'transparent' ? '' : bg,
                 opacity: state.opacity,
+                sizePercent: state.sizePercent,
                 originX: 'center',
                 originY: 'center'
               });
@@ -2318,7 +2347,8 @@
         canvas.remove(drawn);
         const arrow = buildArrowGroup({
           x1: startPt.x, y1: startPt.y, x2: p.x, y2: p.y,
-          color: state.strokeColor, strokeWidth: state.strokeWidth
+          color: state.strokeColor, strokeWidth: state.strokeWidth,
+          sizePercent: state.sizePercent
         });
         arrow.set('opacity', state.opacity);
         finalizeDrawnObject(arrow);
@@ -2326,7 +2356,7 @@
         canvas.remove(drawn);
         const coords = { x1: startPt.x, y1: startPt.y, x2: p.x, y2: p.y };
         openTextModal({
-          title: 'Nhập kích thước',
+          title: 'Enter Dim',
           placeholder: 'Ví dụ: 1200 mm, 2.5 m...',
           defaultValue: '',
           onConfirm: (val) => {
@@ -2336,6 +2366,7 @@
               color: state.strokeColor,
               strokeWidth: state.strokeWidth,
               fontSize: state.fontSize,
+              sizePercent: state.sizePercent,
               label: val || '0 mm'
             });
             dim.set('opacity', state.opacity);
@@ -2346,7 +2377,7 @@
         canvas.remove(drawn);
         const coords = { x1: startPt.x, y1: startPt.y, x2: p.x, y2: p.y };
         openTextModal({
-          title: 'Nhập nội dung ghi chú',
+          title: 'Enter Note',
           placeholder: 'Ví dụ: Kiểm tra mối hàn chỗ này...',
           defaultValue: '',
           onConfirm: (val) => {
@@ -2357,7 +2388,8 @@
               fillColor: normalizeFillColor(state.fillColor),
               strokeWidth: state.strokeWidth,
               fontSize: state.fontSize,
-              text: val || 'Ghi chú'
+              sizePercent: state.sizePercent,
+              text: val || 'Note'
             });
             callout.set('opacity', state.opacity);
             finalizeDrawnObject(callout);
@@ -2371,15 +2403,15 @@
     // =========================================================================
     // XUẤT ẢNH ĐÚNG ĐỘ PHÂN GIẢI GỐC
     // =========================================================================
-    document.getElementById('btn-export').onclick = () => {
+    function openExportModal() {
       if (!state.hasImage) {
-        showToast('Vui lòng chọn hoặc chụp ảnh trước!');
+        showToast('Please open or paste an image first!');
         return;
       }
       document.getElementById('export-info').textContent =
-        `Độ phân giải gốc: ${state.origWidth} × ${state.origHeight} px`;
+        `Size: ${state.origWidth} × ${state.origHeight} px`;
       document.getElementById('export-modal').classList.remove('hidden');
-    };
+    }
 
     document.querySelectorAll('.format-btn').forEach(btn => {
       btn.onclick = () => {
@@ -2435,7 +2467,10 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      showToast('Đã xuất ảnh thành công!');
+
+      state.isDirty = false;
+      updateStatusBadge();
+      showToast('Saved!');
     };
 
     // Khởi tạo giao diện ban đầu
