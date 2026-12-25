@@ -1,0 +1,8 @@
+{
+  "appId": "com.minhtoan.annotationpic",
+  "appName": "AnnotationPic",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
