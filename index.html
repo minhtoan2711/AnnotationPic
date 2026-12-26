@@ -1533,15 +1533,17 @@
 
       if (tool !== 'select') {
         state.marqueeMode = false;
+        state.multiMode = false;
+        state.multiAction = 'add';
         marqueeStart = null;
         marqueeCur = null;
         updateMarqueeButton();
         selectedList = [];
+        clearAllSelectionGlow();
         canvas.discardActiveObject();
         clearGripHandles();
         skipNextTextTap = false;
       }
-
       if (TOOL_DEFAULTS[tool]) loadToolSettingsToUI(tool);
       updatePLineBar();
       updateNumberBar();
