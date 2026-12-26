@@ -208,10 +208,12 @@
 
     <!-- ==================== THANH NỔI SÁT ĐÁY VÙNG BẢN VẼ ==================== -->
     <div id="context-bar-wrap" class="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 max-w-[96vw]">
-      <!-- Nhãn đếm số lượng khi chọn >= 2 đối tượng (kiểu PlanSurvey) -->
-      <div id="multi-count-bar" class="hidden flex items-center gap-2 bg-slate-900/95 backdrop-blur border border-amber-500/70 px-3 py-1 rounded-full shadow-2xl">
-        <span id="multi-count-text" class="text-[11px] font-semibold text-amber-400 whitespace-nowrap">Đã chọn 2</span>
-        <button id="multi-clear-btn" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-medium text-slate-200 whitespace-nowrap transition">Bỏ chọn</button>
+      <!-- Thanh nổi khi bật Multi: mặc định Thêm | Bớt -->
+      <div id="multi-count-bar" class="hidden flex items-center gap-1.5 bg-slate-900/95 backdrop-blur border border-amber-500/70 px-2 py-1 rounded-full shadow-2xl">
+        <button id="multi-btn-add" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-semibold whitespace-nowrap transition">Thêm</button>
+        <button id="multi-btn-remove" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 text-[11px] font-semibold whitespace-nowrap transition">Bớt</button>
+        <span id="multi-count-text" class="text-[11px] font-semibold text-amber-400 px-1 whitespace-nowrap">0</span>
+        <button id="multi-clear-btn" class="px-2 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-medium text-slate-300 whitespace-nowrap transition">Bỏ</button>
       </div>
 
       <!-- Edit text nổi (CHỈ cho Dim / Text / Note, KHÔNG cho No.) -->
@@ -284,9 +286,9 @@
     <div id="subtool-bar" class="h-[42px] px-2 border-b border-slate-800/80 flex items-center justify-center gap-1 overflow-x-auto no-scrollbar">
       <!-- Select: Quét · Dup · Front · Back -->
       <div data-group="select" class="subtool-group flex items-center gap-1.5">
-        <button id="btn-marquee" class="h-[30px] px-2.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3 2"/></svg>
-          <span>Quét</span>
+        <button id="btn-multi" class="h-[30px] px-2.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="10" rx="1.5"/><path d="M10 18h8a2 2 0 002-2V8"/></svg>
+          <span>Multi</span>
         </button>
         <button id="btn-dup" disabled class="h-[30px] px-2.5 rounded-lg bg-slate-800 text-slate-200 disabled:opacity-35 text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15H4a1.5 1.5 0 01-1.5-1.5V4A1.5 1.5 0 014 2.5h9.5A1.5 1.5 0 0115 4v1"/></svg>
@@ -503,6 +505,8 @@
       lastShapeTool: 'arrow',
       tool: 'select',
       marqueeMode: false,
+      multiMode: false,
+      multiAction: 'add', // 'add' | 'remove'
       doubleArrow: false,
       plineMode: 'line', // 'line' | 'arc'
       rectRadius: 0,
@@ -586,6 +590,8 @@
     const multiCountBar = document.getElementById('multi-count-bar');
     const multiCountText = document.getElementById('multi-count-text');
     const multiClearBtn = document.getElementById('multi-clear-btn');
+    const multiBtnAdd = document.getElementById('multi-btn-add');
+    const multiBtnRemove = document.getElementById('multi-btn-remove');
     const btnEditText = document.getElementById('btn-edit-text');
     const arrowModeBar = document.getElementById('arrow-mode-bar');
     const arrowBtnSingle = document.getElementById('arrow-btn-single');
@@ -596,7 +602,7 @@
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
     const btnDelete = document.getElementById('btn-delete');
-    const btnMarquee = document.getElementById('btn-marquee');
+    const btnMulti = document.getElementById('btn-multi');
     const btnDup = document.getElementById('btn-dup');
     const btnFront = document.getElementById('btn-front');
     const btnBack = document.getElementById('btn-back');
@@ -634,9 +640,27 @@
       return selectedList;
     }
 
+    function applySelectionGlow() {
+      const sel = getSelectedObjectsSafe();
+      canvas.forEachObject(o => {
+        if (o.isGripHandle) return;
+        if (sel.includes(o)) {
+          o.set('shadow', new fabric.Shadow({ color: '#facc15', blur: 16, offsetX: 0, offsetY: 0 }));
+        } else if (o.shadow) {
+          o.set('shadow', null);
+        }
+      });
+    }
+
+    function clearAllSelectionGlow() {
+      canvas.forEachObject(o => {
+        if (!o.isGripHandle && o.shadow) o.set('shadow', null);
+      });
+    }
+
     function setSelectedObjects(list) {
       selectedList = (list || []).filter(o => o && !o.isGripHandle && canvas.getObjects().includes(o));
-      if (selectedList.length === 1 && !state.marqueeMode) {
+      if (selectedList.length === 1 && !state.multiMode) {
         const single = selectedList[0];
         if (single.type === 'text' || single.type === 'i-text' || single.type === 'image') {
           canvas.setActiveObject(single);
@@ -646,55 +670,10 @@
       } else {
         canvas.discardActiveObject();
       }
+      applySelectionGlow();
       updateSelectionUI();
       canvas.requestRenderAll();
     }
-
-    // Tự vẽ viền chọn vàng nét đứt (không dùng ActiveSelection nên không lệch tọa độ) & khung Marquee
-    canvas.on('after:render', () => {
-      if (isExporting) return;
-      const ctx = canvas.getContext();
-      const vpt = canvas.viewportTransform || [1, 0, 0, 1, 0, 0];
-      const list = getSelectedObjectsSafe();
-
-      if (list.length > 0) {
-        ctx.save();
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 4]);
-        list.forEach(obj => {
-          // Bỏ qua vẽ viền đứt cho text/image đơn đang dùng control mặc định của Fabric
-          if (list.length === 1 && canvas.getActiveObject() === obj && (obj.type === 'text' || obj.type === 'i-text' || obj.type === 'image')) {
-            return;
-          }
-          obj.setCoords();
-          const b = obj.getBoundingRect(false, true);
-          const x = b.left * vpt[0] + vpt[4] - 3;
-          const y = b.top * vpt[3] + vpt[5] - 3;
-          const w = b.width * vpt[0] + 6;
-          const h = b.height * vpt[3] + 6;
-          ctx.strokeRect(x, y, w, h);
-        });
-        ctx.restore();
-      }
-
-      if (marqueeStart && marqueeCur) {
-        ctx.save();
-        const x1 = marqueeStart.x * vpt[0] + vpt[4];
-        const y1 = marqueeStart.y * vpt[3] + vpt[5];
-        const x2 = marqueeCur.x * vpt[0] + vpt[4];
-        const y2 = marqueeCur.y * vpt[3] + vpt[5];
-        const rx = Math.min(x1, x2), ry = Math.min(y1, y2);
-        const rw = Math.abs(x2 - x1), rh = Math.abs(y2 - y1);
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([5, 4]);
-        ctx.fillRect(rx, ry, rw, rh);
-        ctx.strokeRect(rx, ry, rw, rh);
-        ctx.restore();
-      }
-    });
 
     let toastTimer = null;
     function showToast(msg) {
@@ -1195,7 +1174,9 @@
       if (markDirty) state.isDirty = true;
 
       canvas.getObjects().filter(o => o.isGripHandle).forEach(g => canvas.remove(g));
+      clearAllSelectionGlow();
       const raw = canvas.toJSON(EXTRA_PROPS);
+      applySelectionGlow();
       if (Array.isArray(raw.objects)) {
         raw.objects = raw.objects.filter(o => !o.isGripHandle);
       }
@@ -1603,22 +1584,43 @@
     }
 
     function updateMarqueeButton() {
-      btnMarquee.classList.toggle('bg-amber-500', state.marqueeMode);
-      btnMarquee.classList.toggle('text-slate-950', state.marqueeMode);
-      btnMarquee.classList.toggle('bg-slate-800', !state.marqueeMode);
-      btnMarquee.classList.toggle('text-slate-300', !state.marqueeMode);
+      btnMulti.classList.toggle('bg-amber-500', state.multiMode);
+      btnMulti.classList.toggle('text-slate-950', state.multiMode);
+      btnMulti.classList.toggle('bg-slate-800', !state.multiMode);
+      btnMulti.classList.toggle('text-slate-300', !state.multiMode);
+
+      multiBtnAdd.classList.toggle('bg-amber-500', state.multiAction === 'add');
+      multiBtnAdd.classList.toggle('text-slate-950', state.multiAction === 'add');
+      multiBtnAdd.classList.toggle('bg-slate-800', state.multiAction !== 'add');
+      multiBtnAdd.classList.toggle('text-slate-200', state.multiAction !== 'add');
+
+      multiBtnRemove.classList.toggle('bg-rose-500', state.multiAction === 'remove');
+      multiBtnRemove.classList.toggle('text-white', state.multiAction === 'remove');
+      multiBtnRemove.classList.toggle('bg-slate-800', state.multiAction !== 'remove');
+      multiBtnRemove.classList.toggle('text-slate-200', state.multiAction !== 'remove');
     }
 
-    btnMarquee.onclick = () => {
-      state.marqueeMode = !state.marqueeMode;
-      marqueeStart = null;
-      marqueeCur = null;
+    multiBtnAdd.onclick = () => {
+      state.multiAction = 'add';
       updateMarqueeButton();
-      if (state.marqueeMode) {
+    };
+    multiBtnRemove.onclick = () => {
+      state.multiAction = 'remove';
+      updateMarqueeButton();
+    };
+
+    btnMulti.onclick = () => {
+      state.multiMode = !state.multiMode;
+      state.multiAction = 'add';
+      updateMarqueeButton();
+      if (state.multiMode) {
         clearGripHandles();
         canvas.discardActiveObject();
-        showToast('Kéo khung để quét chọn');
+      } else if (selectedList.length > 1) {
+        setSelectedObjects([selectedList[selectedList.length - 1]]);
+        return;
       }
+      applySelectionGlow();
       updateSelectionUI();
       canvas.requestRenderAll();
     };
@@ -1714,10 +1716,8 @@
       const actives = getSelectedObjectsSafe();
       const single = actives.length === 1 ? actives[0] : null;
 
-      multiCountBar.classList.toggle('hidden', actives.length < 2);
-      if (actives.length >= 2) {
-        multiCountText.textContent = `Đã chọn ${actives.length}`;
-      }
+      multiCountBar.classList.toggle('hidden', !state.multiMode);
+      multiCountText.textContent = `${actives.length}`;
 
       const isEditableText = single && (
         ((single.type === 'text' || single.type === 'i-text') && single.customType !== 'emoji') ||
@@ -2602,16 +2602,21 @@
           }
         }
 
-        // Chạm nhanh: cộng dồn / bỏ chọn từng đối tượng (giống PlanSurvey)
+        // Chạm nhanh: bình thường chỉ chọn 1; bật Multi mới Thêm / Bớt
         if (!selectPointerMoved) {
           const hit = hitTestIndividualObject(p);
-          if (hit) {
-            const idx = selectedList.indexOf(hit);
-            if (idx >= 0) selectedList.splice(idx, 1);
-            else selectedList.push(hit);
-            setSelectedObjects(selectedList);
+          if (state.multiMode) {
+            if (hit) {
+              const idx = selectedList.indexOf(hit);
+              if (state.multiAction === 'add') {
+                if (idx < 0) selectedList.push(hit);
+              } else {
+                if (idx >= 0) selectedList.splice(idx, 1);
+              }
+              setSelectedObjects(selectedList);
+            }
           } else {
-            setSelectedObjects([]);
+            setSelectedObjects(hit ? [hit] : []);
           }
         }
         selectDownPt = null;
@@ -2752,6 +2757,7 @@
       document.getElementById('export-modal').classList.add('hidden');
       isExporting = true;
       clearGripHandles();
+      clearAllSelectionGlow();
       canvas.discardActiveObject();
       canvas.renderAll();
 
@@ -2774,6 +2780,7 @@
       canvas.setWidth(prevW);
       canvas.setHeight(prevH);
       isExporting = false;
+      applySelectionGlow();
       updateGripHandles();
       canvas.renderAll();
 
