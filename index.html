@@ -158,10 +158,15 @@
       </button>
     </div>
 
-    <!-- Fit -->
-    <button id="btn-zoom-fit" class="h-[30px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-semibold transition shrink-0" title="Fit screen">
-      Fit
-    </button>
+    <!-- Fit & Canva -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-zoom-fit" class="h-[30px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-semibold transition" title="Fit screen">
+        Fit
+      </button>
+      <button id="btn-canva" class="h-[30px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-semibold text-slate-300 transition" title="Canva">
+        Canva
+      </button>
+    </div>
   </header>
 
   <!-- ==================== VÙNG LÀM VIỆC CANVAS ==================== -->
@@ -208,10 +213,11 @@
 
     <!-- ==================== THANH NỔI SÁT ĐÁY VÙNG BẢN VẼ ==================== -->
     <div id="context-bar-wrap" class="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 max-w-[96vw]">
-      <!-- Thanh nổi khi bật Multi: mặc định Thêm | Bớt -->
+      <!-- Thanh nổi khi bật Multi: Thêm | Bớt | Quét -->
       <div id="multi-count-bar" class="hidden flex items-center gap-1.5 bg-slate-900/95 backdrop-blur border border-amber-500/70 px-2 py-1 rounded-full shadow-2xl">
         <button id="multi-btn-add" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-semibold whitespace-nowrap transition">Thêm</button>
         <button id="multi-btn-remove" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 text-[11px] font-semibold whitespace-nowrap transition">Bớt</button>
+        <button id="multi-btn-marquee" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 text-[11px] font-semibold whitespace-nowrap transition">Quét</button>
         <span id="multi-count-text" class="text-[11px] font-semibold text-amber-400 px-1 whitespace-nowrap">0</span>
         <button id="multi-clear-btn" class="px-2 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-medium text-slate-300 whitespace-nowrap transition">Bỏ</button>
       </div>
@@ -341,6 +347,10 @@
         <button data-tool="line" class="subtool-btn h-[30px] px-2.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition whitespace-nowrap">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20L20 4"/></svg>
           <span>Line</span>
+        </button>
+	<button data-tool="curve" class="subtool-btn h-[30px] px-2.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 18Q12 4 20 18"/></svg>
+          <span>Curve</span>
         </button>
         <button data-tool="rect" class="subtool-btn h-[30px] px-2.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition whitespace-nowrap">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
@@ -494,6 +504,7 @@
       highlight: { strokeColor: '#facc15', fillColor: 'transparent', sizePercent: 100, opacity: 0.38 },
       arrow:     { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
       line:      { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
+      curve:     { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 }, 
       rect:      { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
       ellipse:   { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 },
       pline:     { strokeColor: '#ef4444', fillColor: 'transparent', sizePercent: 100, opacity: 1 }
@@ -542,6 +553,7 @@
     let dragMoveStartPt = null;
     let dragMoveOrigPos = null;
     let didDragMove = false;
+    let isDraggingMulti = false;
     let selectDownPt = null;
     let selectPointerMoved = false;
 
@@ -592,6 +604,7 @@
     const multiClearBtn = document.getElementById('multi-clear-btn');
     const multiBtnAdd = document.getElementById('multi-btn-add');
     const multiBtnRemove = document.getElementById('multi-btn-remove');
+    const multiBtnMarquee = document.getElementById('multi-btn-marquee');
     const btnEditText = document.getElementById('btn-edit-text');
     const arrowModeBar = document.getElementById('arrow-mode-bar');
     const arrowBtnSingle = document.getElementById('arrow-btn-single');
@@ -651,11 +664,33 @@
         }
       });
     }
-
     function clearAllSelectionGlow() {
       canvas.forEachObject(o => {
         if (!o.isGripHandle && o.shadow) o.set('shadow', null);
       });
+    }
+    function clearMarqueeOverlay() {
+      if (canvas.contextTop) {
+        canvas.clearContext(canvas.contextTop);
+      }
+    }
+
+    function drawMarqueeOverlay() {
+      clearMarqueeOverlay();
+      if (isExporting || !marqueeStart || !marqueeCur || !canvas.contextTop) return;
+      const ctx = canvas.contextTop;
+      const rx = Math.min(marqueeStart.x, marqueeCur.x);
+      const ry = Math.min(marqueeStart.y, marqueeCur.y);
+      const rw = Math.abs(marqueeCur.x - marqueeStart.x);
+      const rh = Math.abs(marqueeCur.y - marqueeStart.y);
+      ctx.save();
+      ctx.fillStyle = state.multiAction === 'remove' ? 'rgba(244, 63, 94, 0.16)' : 'rgba(245, 158, 11, 0.16)';
+      ctx.strokeStyle = state.multiAction === 'remove' ? '#f43f5e' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.restore();
     }
 
     function setSelectedObjects(list) {
@@ -1153,10 +1188,10 @@
         return;
       }
       const t = obj.customType || obj.type;
-      if (t === 'line' || t === 'arrow' || t === 'dimension' || t === 'callout' || t === 'pline') {
+      if (t === 'line' || t === 'curve' || t === 'arrow' || t === 'dimension' || t === 'callout' || t === 'pline') {
         obj.set({ hasControls: false, hasBorders: false });
       }
-      if (t === 'pline' || t === 'polygon' || t === 'polyline') {
+      if (t === 'curve' || t === 'pline' || t === 'polygon' || t === 'polyline') {
         obj.set('objectCaching', false);
       }
     }
@@ -1363,6 +1398,7 @@
     document.getElementById('file-input').onchange = handleFileSelect;
     document.getElementById('camera-input').onchange = handleFileSelect;
     document.getElementById('btn-zoom-fit').onclick = fitCanvasToScreen;
+    document.getElementById('btn-canva').onclick = () => showToast('Canva — sẽ bổ sung ở bản sau');
 
     canvasWrapper.addEventListener('wheel', (e) => {
       if (!state.hasImage) return;
@@ -1509,7 +1545,7 @@
       snapBadge.classList.add('hidden');
 
       if (['dimension', 'text', 'callout', 'number', 'draw', 'highlight'].includes(tool)) state.lastNoteTool = tool;
-      if (['arrow', 'line', 'rect', 'ellipse', 'pline'].includes(tool)) state.lastShapeTool = tool;
+      if (['arrow', 'line', 'curve', 'rect', 'ellipse', 'pline'].includes(tool)) state.lastShapeTool = tool;
 
       document.querySelectorAll('.subtool-btn').forEach(btn => {
         const active = btn.dataset.tool === tool;
@@ -1537,13 +1573,14 @@
         state.multiAction = 'add';
         marqueeStart = null;
         marqueeCur = null;
+        clearAllSelectionGlow();
         updateMarqueeButton();
         selectedList = [];
-        clearAllSelectionGlow();
         canvas.discardActiveObject();
         clearGripHandles();
         skipNextTextTap = false;
       }
+
       if (TOOL_DEFAULTS[tool]) loadToolSettingsToUI(tool);
       updatePLineBar();
       updateNumberBar();
@@ -1600,20 +1637,45 @@
       multiBtnRemove.classList.toggle('text-white', state.multiAction === 'remove');
       multiBtnRemove.classList.toggle('bg-slate-800', state.multiAction !== 'remove');
       multiBtnRemove.classList.toggle('text-slate-200', state.multiAction !== 'remove');
+
+      multiBtnMarquee.classList.toggle('bg-sky-500', state.marqueeMode);
+      multiBtnMarquee.classList.toggle('text-white', state.marqueeMode);
+      multiBtnMarquee.classList.toggle('bg-slate-800', !state.marqueeMode);
+      multiBtnMarquee.classList.toggle('text-slate-200', !state.marqueeMode);
     }
 
     multiBtnAdd.onclick = () => {
       state.multiAction = 'add';
+      state.marqueeMode = false;
+      marqueeStart = null;
+      marqueeCur = null;
       updateMarqueeButton();
     };
     multiBtnRemove.onclick = () => {
       state.multiAction = 'remove';
+      state.marqueeMode = false;
+      marqueeStart = null;
+      marqueeCur = null;
       updateMarqueeButton();
+    };
+    multiBtnMarquee.onclick = () => {
+      state.marqueeMode = !state.marqueeMode;
+      marqueeStart = null;
+      marqueeCur = null;
+      updateMarqueeButton();
+      if (state.marqueeMode) {
+        clearGripHandles();
+        showToast(state.multiAction === 'remove' ? 'Kéo khung để BỚT chọn' : 'Kéo khung để THÊM chọn');
+      }
+      canvas.requestRenderAll();
     };
 
     btnMulti.onclick = () => {
       state.multiMode = !state.multiMode;
       state.multiAction = 'add';
+      state.marqueeMode = false;
+      marqueeStart = null;
+      marqueeCur = null;
       updateMarqueeButton();
       if (state.multiMode) {
         clearGripHandles();
@@ -1628,6 +1690,12 @@
     };
 
     multiClearBtn.onclick = () => {
+      state.multiMode = false;
+      state.multiAction = 'add';
+      state.marqueeMode = false;
+      marqueeStart = null;
+      marqueeCur = null;
+      updateMarqueeButton();
       clearGripHandles();
       setSelectedObjects([]);
     };
@@ -1660,6 +1728,7 @@
             } else {
               m.x1 += offset; m.y1 += offset;
               m.x2 += offset; m.y2 += offset;
+              if (cloned.customType === 'curve') { m.mx += offset; m.my += offset; }
             }
             cloned.metaData = m;
             cloned._lastCenter = cloned.getCenterPoint();
@@ -1784,6 +1853,9 @@
           state.strokeColor = obj.metaData.color || state.strokeColor;
           state.doubleArrow = Boolean(obj.metaData.doubleArrow);
           if (savedPct !== null) applySizePercent(savedPct);
+        } else if (obj.customType === 'curve' && obj.metaData) {
+          state.strokeColor = obj.metaData.color || state.strokeColor;
+          if (savedPct !== null) applySizePercent(savedPct);
         } else if (obj.customType === 'pline' && obj.metaData) {
           state.strokeColor = obj.metaData.strokeColor || state.strokeColor;
           state.fillColor = normalizeFillColor(obj.metaData.fillColor);
@@ -1822,6 +1894,9 @@
       } else if (obj.customType === 'arrow' && obj.metaData) {
         Object.assign(obj.metaData, { color: state.strokeColor, strokeWidth: state.strokeWidth, sizePercent: state.sizePercent, doubleArrow: state.doubleArrow });
         return rebuildObjectGroup(obj, buildArrowGroup(obj.metaData));
+      } else if (obj.customType === 'curve' && obj.metaData) {
+        Object.assign(obj.metaData, { color: state.strokeColor, strokeWidth: state.strokeWidth, sizePercent: state.sizePercent });
+        return rebuildObjectGroup(obj, buildCurvePathObject(obj.metaData));
       } else if (obj.customType === 'pline' && obj.metaData) {
         Object.assign(obj.metaData, { strokeColor: state.strokeColor, fillColor: normalizeFillColor(state.fillColor), strokeWidth: state.strokeWidth, sizePercent: state.sizePercent });
         return rebuildObjectGroup(obj, buildPLinePathObject(obj.metaData));
@@ -1926,7 +2001,11 @@
     }
 
     function updateGripHandles() {
-      if (isDraggingGrip || state.marqueeMode) return;
+      if (isDraggingGrip) return;
+      if (state.multiMode || state.marqueeMode) {
+        clearGripHandles();
+        return;
+      }
       const actives = getSelectedObjectsSafe();
       if (actives.length !== 1) {
         clearGripHandles();
@@ -1995,6 +2074,28 @@
         gripHandles.push(
           createGripCircle(m.x1, m.y1, '#22c55e', (nx, ny) => { m.x1 = nx; m.y1 = ny; syncCallout(); }),
           createGripCircle(m.x2, m.y2, '#f59e0b', (nx, ny) => { m.x2 = nx; m.y2 = ny; syncCallout(); })
+        );
+      } else if (type === 'curve' && active.metaData) {
+        const m = active.metaData;
+        const syncCurve = () => {
+          const prev = gripTarget;
+          if (!prev) return;
+          const newObj = buildCurvePathObject(m);
+          newObj.set({ opacity: prev.opacity, selectable: false, evented: false });
+          newObj.sizePercent = prev.sizePercent;
+          applyGripObjectStyle(newObj);
+          const idx = canvas.getObjects().indexOf(prev);
+          canvas.remove(prev);
+          canvas.insertAt(newObj, Math.max(0, idx));
+          gripTarget = newObj;
+          selectedList = [newObj];
+          gripHandles.forEach(g => canvas.bringToFront(g));
+          canvas.requestRenderAll();
+        };
+        gripHandles.push(
+          createGripCircle(m.x1, m.y1, '#0ea5e9', (nx, ny) => { m.x1 = nx; m.y1 = ny; syncCurve(); }),
+          createGripCircle(m.mx, m.my, '#f59e0b', (nx, ny) => { m.mx = nx; m.my = ny; syncCurve(); }),
+          createGripCircle(m.x2, m.y2, '#0ea5e9', (nx, ny) => { m.x2 = nx; m.y2 = ny; syncCurve(); })
         );
       } else if (type === 'pline' && active.metaData && Array.isArray(active.metaData.segments)) {
         const m = active.metaData;
@@ -2194,6 +2295,23 @@
       return d;
     }
 
+    function buildCurvePathObject(m) {
+      const { x1, y1, mx, my, x2, y2, color, strokeWidth } = m;
+      const cx = 2 * mx - 0.5 * (x1 + x2);
+      const cy = 2 * my - 0.5 * (y1 + y2);
+      const d = `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+      const pathObj = new fabric.Path(d, {
+        stroke: color, strokeWidth,
+        fill: 'transparent',
+        strokeLineCap: 'round', strokeLineJoin: 'round',
+        objectCaching: false, hasControls: false, hasBorders: false,
+        customType: 'curve',
+        metaData: { ...m },
+        sizePercent: m.sizePercent
+      });
+      pathObj._lastCenter = pathObj.getCenterPoint();
+      return pathObj;
+    }
     function buildPLinePathObject(m) {
       const d = segmentsToSVGPath(m.segments, m.closed);
       const pathObj = new fabric.Path(d, {
@@ -2359,6 +2477,11 @@
       saveHistory();
     }
 
+    function setMoveCursor(active) {
+      const c = active ? 'move' : 'default';
+      if (canvas.upperCanvasEl) canvas.upperCanvasEl.style.cursor = c;
+      canvas.defaultCursor = c;
+    }
     function translateObjectByDelta(obj, dx, dy) {
       obj.set({ left: obj.left + dx, top: obj.top + dy });
       if (obj.customType && obj.metaData) {
@@ -2373,6 +2496,7 @@
         } else {
           m.x1 += dx; m.y1 += dy;
           m.x2 += dx; m.y2 += dy;
+          if (obj.customType === 'curve') { m.mx += dx; m.my += dy; }
         }
         obj._lastCenter = obj.getCenterPoint();
       }
@@ -2400,13 +2524,26 @@
         selectPointerMoved = false;
 
         if (state.marqueeMode) {
-          marqueeStart = { x: p.x, y: p.y };
-          marqueeCur = { x: p.x, y: p.y };
+          const sp = canvas.getPointer(opt.e, true);
+          marqueeStart = { x: sp.x, y: sp.y };
+          marqueeCur = { x: sp.x, y: sp.y };
+          drawMarqueeOverlay();
           return;
         }
 
+        // Kéo cụm khi đang bật Multi và chạm trúng 1 đối tượng đã chọn
+        if (state.multiMode && selectedList.length > 0) {
+          const hit = hitTestIndividualObject(p);
+          if (hit && selectedList.includes(hit)) {
+            isDraggingMulti = true;
+            dragMoveStartPt = { x: p.x, y: p.y };
+            didDragMove = false;
+            return;
+          }
+        }
+
         // Nếu đang chọn đúng 1 đối tượng (không phải text/image đang dùng control Fabric) thì cho phép kéo di chuyển trực tiếp
-        if (selectedList.length === 1) {
+        if (!state.multiMode && selectedList.length === 1) {
           const single = selectedList[0];
           if (single.type !== 'text' && single.type !== 'i-text' && single.type !== 'image') {
             const hit = hitTestIndividualObject(p);
@@ -2438,6 +2575,16 @@
         return;
       }
 
+      if (selectedList.length === 1) {
+        const current = selectedList[0];
+        if (hitTestIndividualObject(p) === current) {
+          dragMoveTarget = current;
+          dragMoveStartPt = { x: p.x, y: p.y };
+          dragMoveOrigPos = { left: current.left, top: current.top };
+          didDragMove = false;
+          return;
+        }
+      }
       if (selectedList.length > 0) {
         selectedList = [];
         clearGripHandles();
@@ -2462,7 +2609,7 @@
         return;
       }
 
-      if (state.tool === 'line' || state.tool === 'arrow' || state.tool === 'dimension' || state.tool === 'callout') {
+      if (state.tool === 'line' || state.tool === 'curve' || state.tool === 'arrow' || state.tool === 'dimension' || state.tool === 'callout') {
         tempShape = new fabric.Line([p.x, p.y, p.x, p.y], {
           stroke: state.strokeColor, strokeWidth: state.strokeWidth,
           strokeDashArray: (state.tool === 'dimension' || state.tool === 'callout') ? [8, 6] : null,
@@ -2508,22 +2655,57 @@
           selectPointerMoved = true;
         }
         if (state.marqueeMode && marqueeStart) {
-          marqueeCur = { x: p.x, y: p.y };
-          canvas.requestRenderAll();
+          const sp = canvas.getPointer(opt.e, true);
+          marqueeCur = { x: sp.x, y: sp.y };
+          drawMarqueeOverlay();
           return;
         }
-        if (dragMoveTarget && dragMoveStartPt) {
+        if ((dragMoveTarget || isDraggingMulti) && dragMoveStartPt) {
           const dx = p.x - dragMoveStartPt.x;
           const dy = p.y - dragMoveStartPt.y;
           if (Math.hypot(dx, dy) > 4 || didDragMove) {
             didDragMove = true;
+            setMoveCursor(true);
             clearGripHandles();
-            translateObjectByDelta(dragMoveTarget, dx, dy);
+            if (isDraggingMulti) {
+              getSelectedObjectsSafe().forEach(o => translateObjectByDelta(o, dx, dy));
+            } else {
+              translateObjectByDelta(dragMoveTarget, dx, dy);
+            }
             dragMoveStartPt = { x: p.x, y: p.y };
             canvas.requestRenderAll();
           }
+          return;
+        }
+        // Khi rê chuột trên PC vào đối tượng đang chọn thì cũng hiện mũi tên 4 chiều
+        if (!state.marqueeMode && selectedList.length > 0) {
+          const hoverObj = hitTestIndividualObject(p);
+          setMoveCursor(Boolean(hoverObj && selectedList.includes(hoverObj)));
+        } else {
+          setMoveCursor(false);
         }
         return;
+      }
+      if (dragMoveTarget && dragMoveStartPt) {
+        const dx = p.x - dragMoveStartPt.x;
+        const dy = p.y - dragMoveStartPt.y;
+        if (Math.hypot(dx, dy) > 4 || didDragMove) {
+          didDragMove = true;
+          setMoveCursor(true);
+          clearGripHandles();
+          translateObjectByDelta(dragMoveTarget, dx, dy);
+          dragMoveStartPt = { x: p.x, y: p.y };
+          canvas.requestRenderAll();
+        }
+        return;
+      }
+
+      // Khi rê chuột vào đối tượng vừa tạo (đang ở công cụ vẽ) cũng hiện mũi tên 4 chiều
+      if (!isDrawing && selectedList.length === 1) {
+        const hoverObj = hitTestIndividualObject(p);
+        setMoveCursor(hoverObj === selectedList[0]);
+      } else if (!isDrawing) {
+        setMoveCursor(false);
       }
 
       if (state.tool === 'pline' && plinePendingPt) {
@@ -2532,7 +2714,7 @@
       }
       if (!isDrawing || !tempShape || !startPt) return;
 
-      if (state.tool === 'line' || state.tool === 'arrow' || state.tool === 'dimension' || state.tool === 'callout') {
+      if (state.tool === 'line' || state.tool === 'curve' || state.tool === 'arrow' || state.tool === 'dimension' || state.tool === 'callout') {
         tempShape.set({ x2: p.x, y2: p.y });
       } else if (state.tool === 'rect') {
         const b = computeSnappedBox(startPt.x, startPt.y, p.x, p.y);
@@ -2571,31 +2753,40 @@
           const ry2 = Math.max(marqueeStart.y, marqueeCur.y);
           marqueeStart = null;
           marqueeCur = null;
+          clearMarqueeOverlay();
           state.marqueeMode = false;
           updateMarqueeButton();
 
-          if (Math.hypot(rx2 - rx1, ry2 - ry1) > 10) {
+          if (Math.hypot(rx2 - rx1, ry2 - ry1) > 8) {
             const hits = canvas.getObjects().filter(o => {
               if (o.isGripHandle || !o.visible) return false;
               o.setCoords();
-              const b = o.getBoundingRect(true, true);
+              const b = o.getBoundingRect(false, true);
               return !(b.left + b.width < rx1 || b.left > rx2 || b.top + b.height < ry1 || b.top > ry2);
             });
-            hits.forEach(h => {
-              if (!selectedList.includes(h)) selectedList.push(h);
-            });
+            if (state.multiAction === 'remove') {
+              selectedList = selectedList.filter(o => !hits.includes(o));
+              showToast(`Đã bớt ${hits.length} đối tượng`);
+            } else {
+              hits.forEach(h => {
+                if (!selectedList.includes(h)) selectedList.push(h);
+              });
+              showToast(`Đã thêm ${hits.length} đối tượng`);
+            }
           }
           setSelectedObjects(selectedList);
           return;
         }
 
-        // Kết thúc kéo di chuyển 1 đối tượng
-        if (dragMoveTarget) {
+        // Kết thúc kéo di chuyển 1 đối tượng hoặc cả cụm Multi
+        if (dragMoveTarget || isDraggingMulti) {
           const moved = didDragMove;
           dragMoveTarget = null;
+          isDraggingMulti = false;
           dragMoveStartPt = null;
           dragMoveOrigPos = null;
           didDragMove = false;
+          setMoveCursor(false);
           if (moved) {
             updateGripHandles();
             canvas.requestRenderAll();
@@ -2624,7 +2815,20 @@
         selectDownPt = null;
         return;
       }
-
+      if (dragMoveTarget) {
+        const moved = didDragMove;
+        dragMoveTarget = null;
+        dragMoveStartPt = null;
+        dragMoveOrigPos = null;
+        didDragMove = false;
+        setMoveCursor(false);
+        if (moved) {
+          updateGripHandles();
+          canvas.requestRenderAll();
+          saveHistory();
+        }
+        return;
+      }
       if (state.tool === 'pline' && plinePendingPt) {
         const rawPt = plinePendingPt;
         plinePendingPt = null;
@@ -2684,9 +2888,19 @@
       tempShape = null;
 
       if (dist < 10) { canvas.remove(drawn); return; }
-
-      if (state.tool === 'arrow') {
+      if (state.tool === 'curve') {
         canvas.remove(drawn);
+        const curve = buildCurvePathObject({
+          x1: startPt.x, y1: startPt.y,
+          mx: (startPt.x + p.x) / 2, my: (startPt.y + p.y) / 2,
+          x2: p.x, y2: p.y,
+          color: state.strokeColor, strokeWidth: state.strokeWidth,
+          sizePercent: state.sizePercent
+        });
+        curve.set('opacity', state.opacity);
+        finalizeDrawnObject(curve);
+      } else if (state.tool === 'arrow') {
+         canvas.remove(drawn);
         const arrow = buildArrowGroup({
           x1: startPt.x, y1: startPt.y, x2: p.x, y2: p.y,
           color: state.strokeColor, strokeWidth: state.strokeWidth,
